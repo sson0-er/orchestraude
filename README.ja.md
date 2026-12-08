@@ -1,0 +1,113 @@
+# orchestraude
+
+[English](README.md) | 日本語
+
+機能ひとつを、要件定義からレビュー済みのコードと更新済みのドキュメントまで進める Claude Code プラグインです。Claude Code のセッションがオーケストレーターになり、各工程（調査、設計、設計レビュー、計画、実装、レビュー）を役割ごとのサブエージェント（Opus 5.5 または Sonnet 5.5）に任せます。途中 4 か所で止まり、あなたの承認を待ちます。
+
+## 前提条件
+
+- Claude Code、`git`、`jq`
+- macOS または Linux（bash 3.2 以降）
+- 対象プロジェクトが git リポジトリであること。レビューのたびに作業ツリーのスナップショット同士を diff するためです
+- 対象プロジェクトに `scripts/verify.sh` があること。lint、型チェック、ビルド、テストを実行し、カバレッジの要約を出力する実行ファイル 1 つです（実行権限が必要です。`ORCHESTRAUDE_VERIFY_CMD` には引数なしの実行ファイルのパスを 1 つだけ指定できます）。新規リポジトリなどで存在しない場合は、必ず失敗する仮のスクリプトが置かれます。実際のチェック内容は設計で決め、計画の最初のタスクで書きます
+- 対象プロジェクトにプロジェクトの規約を書いた `CLAUDE.md` があること。すべてのサブエージェントが読みます
+- サブエージェントがファイルを編集し `scripts/verify.sh` を実行できる権限モードのセッションであること。implementer は作業ツリーを直接書き換えます
+
+## インストール
+
+このリポジトリはプラグインマーケットプレイスを兼ねています。Claude Code のセッションで次を実行します。
+
+```
+/plugin marketplace add sson0-er/orchestraude
+/plugin install orchestraude@orchestraude
+```
+
+新しいバージョンは `/plugin marketplace update orchestraude` で取り込めます。削除するには `/plugin uninstall orchestraude@orchestraude` を実行します。
+
+開発中は、そのセッションに限ってリポジトリを直接読み込むこともできます。
+
+```
+claude --plugin-dir /path/to/orchestraude
+```
+
+## 使い方
+
+対象プロジェクトのルートで、Claude Code のセッションから実行します。
+
+```
+/orchestraude:orchestrate <feature-slug>
+```
+
+プラグインのスキルは必ずプラグイン名付きで呼び出すので、`/orchestrate` という短い形はありません。
+
+流れは次のとおりです。要件定義（対話）、調査、設計、設計レビュー、計画と進み、タスクごとに実装、verify ゲート、4 つの並列レビュー、回数に上限のある修正ループを回します。その後、low 指摘のトリアージを行い、最後にドキュメントを更新します。要件定義の後、設計の後、計画の後、トリアージの後の 4 か所で止まり、明示的な承認を求めます。設計ゲートでは、承認する前に設計レビューの low 指摘を designer に直させることもできます。残したままにすると、コードのレビューで指摘として戻ってくることが多いです。
+
+同じコマンドをもう一度実行すると、中断した機能の続きから再開します。新しいセッションからでも再開できます。`orchestraude-status` が `docs/orchestraude/<feature-slug>/` 配下のファイルから進み具合を読み取るためで、`gates.md` に記録された承認も含まれます。
+
+各タスクは `implementer` サブエージェント 1 つが実装し、修正のたびに同じエージェントを続けて使います。そのため、自分が書いた実装の文脈を持ったまま修正できます。オーケストレーターは成果物を読みません。次の手順は、終了コード、各 findings ファイルの件数行、サブエージェントの短い最終メッセージから決めます。こうすることで、長い機能でもセッションのコンテキストを使い切りません。
+
+## 構成
+
+| パス | 役割 |
+|---|---|
+| `bin/orchestraude-preflight` | 作業を始める前に前提条件（jq、git リポジトリ、verify スクリプトがあれば実行できること）を確認します |
+| `bin/orchestraude-status` | 機能のファイルから次の手順を表示します。開始、再開、現在地の確認に使います |
+| `bin/orchestraude-verify` | verify ゲート。`scripts/verify.sh` を実行してログを残します |
+| `bin/orchestraude-report-check` | implementer のレポートをスキーマで検証し、ステータスを表示します |
+| `bin/orchestraude-report-clear` | implementer を再実行する前に古いレポートを消します。レポートを書かずに終わった実行を見逃さないためです。`rm` を使わずコマンドにしているのは、`rm` のたびに確認を求めるセッションでも止まらないようにするためです |
+| `bin/orchestraude-task` | タスクファイルの記録を管理します。タスクを完了にするか、修正回数を数えて（5 回でユーザーの判断を仰ぎます）History に記録します |
+| `bin/orchestraude-findings-merge` | レビューの指摘をまとめ、重大度のしきい値で絞り込みます |
+| `bin/orchestraude-findings-triage` | 機能の全タスクに残った low 指摘を、トリアージエージェントが分類する前に決まった手順でまとめます。別々のレビュアーが同じ箇所に出した指摘は統合せず関連付けるので、どれも失われません |
+| `bin/orchestraude-init` | `docs/orchestraude/` の構成を作ります。verify スクリプトがないプロジェクトには、必ず失敗する仮の `scripts/verify.sh` を置きます |
+| `bin/orchestraude-snapshot` | 作業ツリーをコミットオブジェクトとして保存します。これにより、各レビューラウンドはタスクの変更（1 回目）または修正（2 回目以降）だけを diff します |
+| `agents/` | researcher、designer、design-reviewer、planner、implementer、reviewer-{quality,security,spec,tests}、triage、doc-writer |
+| `skills/` | orchestrate（全体の流れ）、orchestrate-fable（設計系の役割を Fable 5.2 で動かす同じ流れ）、define-requirements（対話）、record-evidence（記録のルール）、review-rules（4 つのレビュアーが共有する指摘の形式、重大度の基準、2 回目以降のレビュー方法）、human-facing-output（README、changelog、ドキュメント、UI の文言など人が読むもののルール。implementer と doc-writer が読み込みます） |
+| `templates/` | 成果物のテンプレート |
+| `schemas/` | 指摘とレポートの JSON Schema |
+
+成果物は対象プロジェクトの `docs/orchestraude/` 配下に置かれます。evidence（記録した外部の事実）と decision（記録した設計上の判断）は、機能をまたいで蓄積されます。
+
+## モデル
+
+間違いが後のすべてのタスクに響く役割は Opus で、決まった手順を大量にこなす役割は Sonnet で動かします。仕様レビューとセキュリティレビューは implementer とは別のモデルを使うので、implementer と同じ見落としをしにくくなります。オーケストレーター自体は、セッションで使っているモデルで動きます。
+
+| エージェント | モデル | effort |
+|---|---|---|
+| designer, design-reviewer, planner | `claude-opus-5-5` | high |
+| reviewer-spec, reviewer-security | `claude-opus-5-5` | high |
+| triage | `claude-opus-5-5` | medium |
+| implementer | `claude-sonnet-5-5` | high |
+| reviewer-quality | `claude-sonnet-5-5` | medium |
+| researcher, reviewer-tests | `claude-sonnet-5-5` | medium |
+| doc-writer | `claude-sonnet-5-5` | low |
+
+各エージェントのモデルと effort はそれぞれの frontmatter で設定しています。この表の内容は `tests/test_frontmatter.sh` で固定しています。
+
+### Fable 版
+
+```
+/orchestraude:orchestrate-fable <feature-slug>
+```
+
+同じ流れを、designer、design-reviewer、planner だけ Opus 5.5 の代わりに Fable 5.2 で、同じ effort のまま動かします。ほかの役割は表のとおりのモデルです。開始できるのはユーザーだけで、Claude が自分で選ぶことはありません。
+
+この選択は `docs/orchestraude/<feature-slug>/design-model` に保存され、その機能が終わるまで有効です。どちらのコマンドで再開しても、設計系の役割は Fable のままです。Opus に戻すにはこのファイルを削除します。
+
+## 環境変数
+
+| 変数 | 既定値 | 用途 |
+|---|---|---|
+| `ORCHESTRAUDE_VERIFY_CMD` | `scripts/verify.sh` | verify ゲートで実行するコマンド |
+
+## テスト
+
+```
+bash tests/run.sh
+```
+
+`git` と `jq` のほかに必要なものはありません。GitHub Actions が `main` への push とすべてのプルリクエストで、macOS と Linux 上でテストを実行します。
+Docker を使って Linux で同じテストを実行するには次のようにします。
+
+```
+docker run --rm -v "$PWD":/w -w /w alpine:3 sh -c 'apk add -q bash jq git && bash tests/run.sh'
+```

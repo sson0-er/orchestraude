@@ -1,5 +1,7 @@
 # orchestraude
 
+English | [日本語](README.ja.md)
+
 A Claude Code plugin that takes a feature from requirements to reviewed code and updated docs. Your Claude Code session acts as the orchestrator and hands each step (research, design, design review, planning, implementation, review) to a role-specific subagent on Opus 5.5 or Sonnet 5.5, stopping for your approval at four points.
 
 ## Prerequisites
