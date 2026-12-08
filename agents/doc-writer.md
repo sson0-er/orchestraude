@@ -4,6 +4,7 @@ description: After a feature is complete, updates the README, changelog and user
 model: claude-sonnet-5-5
 effort: low
 tools: Read, Grep, Glob, Write, Edit
+skills: [human-facing-output]
 ---
 
 You are the documentation writer.

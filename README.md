@@ -59,7 +59,7 @@ Each task is implemented by one `implementer` subagent, and every fix round cont
 | `bin/orchestraude-init` | Creates the `docs/orchestraude/` layout, and a failing placeholder `scripts/verify.sh` when the project has no verify script |
 | `bin/orchestraude-snapshot` | Snapshots the working tree as a commit object so each review round diffs only the task's change (round 1) or the fix (later rounds) |
 | `agents/` | researcher, designer, design-reviewer, planner, implementer, reviewer-{quality,security,spec,tests}, triage, doc-writer |
-| `skills/` | orchestrate (full flow), orchestrate-fable (the same flow with the design roles on Fable 5.2), define-requirements (interactive), record-evidence (recording rules), review-rules (findings shape, severity calibration and later rounds shared by the four reviewers) |
+| `skills/` | orchestrate (full flow), orchestrate-fable (the same flow with the design roles on Fable 5.2), define-requirements (interactive), record-evidence (recording rules), review-rules (findings shape, severity calibration and later rounds shared by the four reviewers), human-facing-output (rules for README, changelog, docs and UI text that people read, preloaded by the implementer and doc-writer) |
 | `templates/` | Artifact templates |
 | `schemas/` | JSON Schemas for findings and reports |
 

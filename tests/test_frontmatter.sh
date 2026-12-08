@@ -32,6 +32,12 @@ assert_eq "true" "$(field "$ROOT/skills/orchestrate-fable/SKILL.md" disable-mode
 for r in quality security spec tests; do
   assert_eq "[review-rules]" "$(field "$ROOT/agents/reviewer-$r.md" skills)" "reviewer-$r preloads review-rules"
 done
+# The agents that write README, changelog and UI text get the human-facing
+# rules only through this preload; nothing else points them to the skill.
+assert_file_exists "$ROOT/skills/human-facing-output/SKILL.md" "human-facing-output skill"
+for a in doc-writer implementer; do
+  assert_eq "[human-facing-output]" "$(field "$ROOT/agents/$a.md" skills)" "$a preloads human-facing-output"
+done
 
 # The Opus/Sonnet split is the point of this plugin, so each role's model and
 # effort is pinned here: a change must be deliberate, not a stray edit.
