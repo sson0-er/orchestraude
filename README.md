@@ -1,6 +1,6 @@
 # orchestraude
 
-A Claude Code plugin that makes Claude Code the orchestrator and delegates every step to role-specific Claude subagents, split between Opus 5.5 and Sonnet 5.5. Research, design, design review, planning, implementation and review all run inside Claude Code; no external CLI is involved.
+A Claude Code plugin that takes a feature from requirements to reviewed code and updated docs. Your Claude Code session acts as the orchestrator and hands each step (research, design, design review, planning, implementation, review) to a role-specific subagent on Opus 5.5 or Sonnet 5.5, stopping for your approval at four points.
 
 ## Prerequisites
 
@@ -40,9 +40,9 @@ Plugin skills are always namespaced with the plugin name, so the short form `/or
 
 The flow is: requirements (interactive), research, design, design review, plan, then per task implementation, verify gate, four parallel reviews and a bounded fix loop, then a low-findings triage, then documentation. It stops for explicit approval after requirements, after design, after the plan, and after the triage (four gates). At the design gate you can have the designer fix the low findings of the design review before you approve; left in, they tend to come back as review findings in the code.
 
-Running the same command again resumes an interrupted feature. The orchestrator does not rely on memory for this: `orchestraude-status` reads where the feature stands from the files under `docs/orchestraude/<feature-slug>/`, including the gate approvals recorded in `gates.md`.
+Running the same command again resumes an interrupted feature, also from a new session: `orchestraude-status` reads where the feature stands from the files under `docs/orchestraude/<feature-slug>/`, including the gate approvals recorded in `gates.md`.
 
-Each task is implemented by one `implementer` subagent, and every fix round continues that same agent, so it fixes with the context of its own implementation. The orchestrator itself never reads the deliverables; it branches on exit codes, counts lines and the children's short final messages.
+Each task is implemented by one `implementer` subagent, and every fix round continues that same agent, so it fixes with the context of its own implementation. The orchestrator does not read the deliverables. It decides the next step from exit codes, the counts line of each findings file and the subagents' short final messages, so a long feature does not fill your session's context.
 
 ## Layout
 
