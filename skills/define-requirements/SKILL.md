@@ -20,7 +20,7 @@ Talk to the user in the user's language. The requirements document itself is wri
    2. Scope boundaries (items where in/out could go either way)
    3. Acceptance criteria (what the user will look at to call it done)
    4. Non-functional requirements (performance, security, compatibility)
-4. After each answer, update the document immediately and remove the `(to confirm)` marker.
+4. After each answer, update the document immediately and remove the `(to confirm)` marker. When the user names a language for the documentation, record it in Documentation language; do not ask about it otherwise.
 5. When Open questions is empty and at least one acceptance criterion is observable, show the whole document and ask the user to approve it. This is gate 1.
 6. On approval, write `Status: approved (<yyyy-mm-dd>)` at the top of the document and report "gate 1 passed" to the orchestrator.
 

@@ -16,6 +16,7 @@
 - Performance:
 - Security:
 - Compatibility:
+- Documentation language: (only when the user asks for one; empty means the docs follow the project)
 
 ## Acceptance criteria
 (Observable conditions the user will check to call this done.)

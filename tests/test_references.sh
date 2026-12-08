@@ -66,6 +66,12 @@ for f in $design_files; do
   grep -q 'design-model: fable' "$f" && pass || fail "${f#$ROOT/} launches a design role but lacks the design-model rule"
 done
 
+# The documentation language is recorded by the requirements skills and read by
+# the doc-writer through human-facing-output, all by the same line name.
+for f in templates/requirements.md skills/define-requirements/SKILL.md skills/orchestrate/SKILL.md skills/human-facing-output/SKILL.md; do
+  grep -q 'Documentation language' "$ROOT/$f" && pass || fail "$f names the Documentation language line"
+done
+
 # After context compaction Claude Code re-attaches only the first 5,000 tokens
 # of an invoked skill. This file measured 2.7 bytes per token (input-token
 # difference of `claude -p` with and without it, 2026-11-10), so 11,000 bytes

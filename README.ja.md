@@ -40,6 +40,8 @@ claude --plugin-dir /path/to/orchestraude
 
 プラグインのスキルは必ずプラグイン名付きで呼び出すので、`/orchestrate` という短い形はありません。
 
+ドキュメントは、プロジェクトの既存ドキュメントと同じ言語で書かれます。別の言語にしたい場合は、実行中のどの時点でも「ドキュメントは日本語で」のように伝えてください。指定した言語は要件定義に記録されます。既存のドキュメントが別の言語で書かれている場合は、元のファイルを書き換えずに `README.ja.md` のような別の版を作り、元のファイルからリンクします。
+
 流れは次のとおりです。要件定義（対話）、調査、設計、設計レビュー、計画と進み、タスクごとに実装、verify ゲート、4 つの並列レビュー、回数に上限のある修正ループを回します。その後、low 指摘のトリアージを行い、最後にドキュメントを更新します。要件定義の後、設計の後、計画の後、トリアージの後の 4 か所で止まり、明示的な承認を求めます。設計ゲートでは、承認する前に設計レビューの low 指摘を designer に直させることもできます。残したままにすると、コードのレビューで指摘として戻ってくることが多いです。
 
 同じコマンドをもう一度実行すると、中断した機能の続きから再開します。新しいセッションからでも再開できます。`orchestraude-status` が `docs/orchestraude/<feature-slug>/` 配下のファイルから進み具合を読み取るためで、`gates.md` に記録された承認も含まれます。
@@ -61,7 +63,7 @@ claude --plugin-dir /path/to/orchestraude
 | `bin/orchestraude-init` | `docs/orchestraude/` の構成を作ります。verify スクリプトがないプロジェクトには、必ず失敗する仮の `scripts/verify.sh` を置きます |
 | `bin/orchestraude-snapshot` | 作業ツリーをコミットオブジェクトとして保存します。これにより、各レビューラウンドはタスクの変更（1 回目）または修正（2 回目以降）だけを diff します |
 | `agents/` | researcher、designer、design-reviewer、planner、implementer、reviewer-{quality,security,spec,tests}、triage、doc-writer |
-| `skills/` | orchestrate（全体の流れ）、orchestrate-fable（設計系の役割を Fable 5.2 で動かす同じ流れ）、define-requirements（対話）、record-evidence（記録のルール）、review-rules（4 つのレビュアーが共有する指摘の形式、重大度の基準、2 回目以降のレビュー方法）、human-facing-output（README、changelog、ドキュメント、UI の文言など人が読むもののルール。implementer と doc-writer が読み込みます） |
+| `skills/` | orchestrate（全体の流れ）、orchestrate-fable（設計系の役割を Fable 5.2 で動かす同じ流れ）、define-requirements（対話）、record-evidence（記録のルール）、review-rules（4 つのレビュアーが共有する指摘の形式、重大度の基準、2 回目以降のレビュー方法）、human-facing-output（README、changelog、ドキュメント、UI の文言など人が読むもののルール。ドキュメントの言語と日本語の書き方も含みます。implementer と doc-writer が読み込みます） |
 | `templates/` | 成果物のテンプレート |
 | `schemas/` | 指摘とレポートの JSON Schema |
 
