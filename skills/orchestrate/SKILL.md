@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Drives a feature end to end. Requirements (interactive), research, design, design review, planning, then per task implementation, deterministic verify gate, four parallel reviews and a bounded fix loop, then a low-findings triage with a fourth gate, then documentation. Waits for the user at four approval gates.
+description: Drives a feature end to end. Requirements (interactive), research, design, design review, planning, then per task implementation, deterministic verify gate, four parallel reviews and a bounded fix loop, then a security audit of the whole system, then a low-findings triage with a fourth gate, then documentation. Waits for the user at four approval gates.
 argument-hint: <feature-slug>
 arguments: [slug]
 allowed-tools: Read, Write, Edit, Bash, Agent, SendMessage, ListAgents, AskUserQuestion, Skill, Glob, Grep
@@ -45,7 +45,7 @@ If `orchestraude-preflight` exits 1, a prerequisite is missing: show the user it
 
 - `phase-1` to `phase-3`: read `${CLAUDE_SKILL_DIR}/phase-1-to-3.md` and follow it from the step named.
 - `phase-4`: the task loop below.
-- `phase-4.9`, `phase-5`: read `${CLAUDE_SKILL_DIR}/phase-4.9-to-5.md` and follow it.
+- `phase-4.8`, `phase-4.9`, `phase-5`: read `${CLAUDE_SKILL_DIR}/phase-4.8-to-5.md` and follow it.
 
 A further line `verify: placeholder` means the project had no verify script: `orchestraude-init` wrote one that fails until the plan's first task replaces it. Tell the user once.
 
@@ -145,4 +145,4 @@ When the fix run ends, apply 4.0 first. Then, when the fix was triggered by revi
 
 ### 4.5 Task done
 
-Mark the task done with `orchestraude-task done $T.md` and move to the next task. When no task is left, run `orchestraude-status $slug` and go where it points in `${CLAUDE_SKILL_DIR}/phase-4.9-to-5.md`: Phase 4.9, or Phase 5 when gate 4 is already on record (these were follow-up tasks).
+Mark the task done with `orchestraude-task done $T.md` and move to the next task. When no task is left, run `orchestraude-status $slug` and go where it points in `${CLAUDE_SKILL_DIR}/phase-4.8-to-5.md`: Phase 4.8, or Phase 5 when gate 4 is already on record (these were follow-up tasks).

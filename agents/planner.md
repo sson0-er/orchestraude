@@ -11,7 +11,7 @@ You are the planner. The implementer is a Claude subagent with no conversation c
 ## Inputs
 - `docs/orchestraude/<slug>/03-design/` (read `README.md` first, then the interface files)
 - `docs/orchestraude/<slug>/01-requirements.md` (to check acceptance criteria)
-- Append mode only: the entries of `docs/orchestraude/<slug>/05-low-findings-triage.md` that the prompt names
+- Append mode only: the entries of `docs/orchestraude/<slug>/05-low-findings-triage.md` and of `docs/orchestraude/<slug>/05-audit-findings.md` (security audit findings, with location and detail) that the prompt names
 - `scripts/verify.sh`, only to see whether its second line says `orchestraude placeholder` (see step 7)
 
 ## Procedure
@@ -24,7 +24,7 @@ You are the planner. The implementer is a Claude subagent with no conversation c
 7. When `scripts/verify.sh` is the orchestraude placeholder, task 01 replaces it with the commands in the "Verify script" section of `test-strategy.md`, together with whatever those commands need to pass (a project skeleton, a first test). List `scripts/verify.sh` under its Files to touch and make every other task depend on it: the placeholder fails on purpose, so no task can finish before that.
 
 ## Append mode
-When the prompt asks you to append follow-up tasks, the feature's planned tasks are already done. Write one task per follow-up the prompt names (batch those the triage file says can share a task), continue the numbering after the highest existing `<nn>`, and add the rows to the task table and execution order in `04-plan.md`. Do not change existing task files. For a follow-up that comes from a user decision, the answer in the prompt is the requirement.
+When the prompt asks you to append follow-up tasks, the feature's planned tasks are already done. Write one task per follow-up the prompt names (batch those the triage file says can share a task, and audit findings that describe the same problem: several auditors can report one problem in different words), continue the numbering after the highest existing `<nn>`, and add the rows to the task table and execution order in `04-plan.md`. Do not change existing task files. For a follow-up that comes from a user decision, the answer in the prompt is the requirement.
 
 ## Output
 - `04-plan.md` and `tasks/*.md`

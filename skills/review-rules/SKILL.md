@@ -1,12 +1,12 @@
 ---
 name: review-rules
-description: Shared rules for the four implementation reviewers (quality, security, spec, tests) - findings JSON shape, severity calibration and how to review later rounds. Preloaded by the reviewer agents.
+description: Shared rules for the four implementation reviewers (quality, security, spec, tests) and the security auditor - findings JSON shape, severity calibration and how to review later rounds. Preloaded by the reviewer agents.
 user-invocable: false
 ---
 
 # Implementation review rules
 
-These rules apply to every implementation reviewer. Your agent file gives your role id and your checklist. Your findings file is `docs/orchestraude/<slug>/tasks/<task-id>.round-<N>.findings.<role>.json`, where `<N>` is the round number from the prompt.
+These rules apply to every implementation reviewer and to the security auditor. Your agent file gives your role id and your checklist. Your findings file is `docs/orchestraude/<slug>/tasks/<task-id>.round-<N>.findings.<role>.json`, where `<N>` is the round number from the prompt; the security auditor's agent file gives its own findings path instead and replaces "What to review" and "Later rounds" below.
 
 ## Project conventions
 The conventions in the project's `CLAUDE.md` are settled. Do not report a low finding that one of them covers.

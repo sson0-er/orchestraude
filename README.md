@@ -42,7 +42,7 @@ Plugin skills are always namespaced with the plugin name, so the short form `/or
 
 The documentation follows the language of the project's existing docs. To have it written in another language, say so at any point during the run (for example, "write the docs in Japanese"); the language is recorded in the requirements, and a document already in another language gets a separate version, such as `README.ja.md`, linked from the original.
 
-The flow is: requirements (interactive), research, design, design review, plan, then per task implementation, verify gate, four parallel reviews and a bounded fix loop, then a low-findings triage, then documentation. It stops for explicit approval after requirements, after design, after the plan, and after the triage (four gates). At the design gate you can have the designer fix the low findings of the design review before you approve; left in, they tend to come back as review findings in the code.
+The flow is: requirements (interactive), research, design, design review, plan, then per task implementation, verify gate, four parallel reviews and a bounded fix loop, then a security audit, then a low-findings triage, then documentation. It stops for explicit approval after requirements, after design, after the plan, and after the triage (four gates). The security audit runs one auditor per design component over the whole system, for vulnerabilities that no single task's diff shows, and tries to reproduce each high and medium finding. Those findings are not fixed automatically: you choose which to fix at the last gate, together with the triage. At the design gate you can have the designer fix the low findings of the design review before you approve; left in, they tend to come back as review findings in the code.
 
 Running the same command again resumes an interrupted feature, also from a new session: `orchestraude-status` reads where the feature stands from the files under `docs/orchestraude/<feature-slug>/`, including the gate approvals recorded in `gates.md`.
 
@@ -62,8 +62,8 @@ Each task is implemented by one `implementer` subagent, and every fix round cont
 | `bin/orchestraude-findings-triage` | Merges leftover low findings across all tasks of a feature, deterministically, before the triage agent classifies them; items that different reviewers reported at the same place are linked, not merged, so none is dropped |
 | `bin/orchestraude-init` | Creates the `docs/orchestraude/` layout, and a failing placeholder `scripts/verify.sh` when the project has no verify script |
 | `bin/orchestraude-snapshot` | Snapshots the working tree as a commit object so each review round diffs only the task's change (round 1) or the fix (later rounds) |
-| `agents/` | researcher, designer, design-reviewer, planner, implementer, reviewer-{quality,security,spec,tests}, triage, doc-writer |
-| `skills/` | orchestrate (full flow), orchestrate-fable (the same flow with the design roles on Fable 5.2), define-requirements (interactive), record-evidence (recording rules), review-rules (findings shape, severity calibration and later rounds shared by the four reviewers), human-facing-output (rules for README, changelog, docs and UI text that people read, including the documentation language and Japanese writing; preloaded by the implementer and doc-writer) |
+| `agents/` | researcher, designer, design-reviewer, planner, implementer, reviewer-{quality,security,spec,tests}, security-auditor, triage, doc-writer |
+| `skills/` | orchestrate (full flow), orchestrate-fable (the same flow with the design roles on Fable 5.2), define-requirements (interactive), record-evidence (recording rules), review-rules (findings shape, severity calibration and later rounds, shared by the four reviewers and the security auditor), human-facing-output (rules for README, changelog, docs and UI text that people read, including the documentation language and Japanese writing; preloaded by the implementer and doc-writer) |
 | `templates/` | Artifact templates |
 | `schemas/` | JSON Schemas for findings and reports |
 
@@ -76,7 +76,7 @@ Roles whose mistakes carry into every later task run on Opus; high-volume roles 
 | Agent | Model | Effort |
 |---|---|---|
 | designer, design-reviewer, planner | `claude-opus-5-5` | high |
-| reviewer-spec, reviewer-security | `claude-opus-5-5` | high |
+| reviewer-spec, reviewer-security, security-auditor | `claude-opus-5-5` | high |
 | triage | `claude-opus-5-5` | medium |
 | implementer | `claude-sonnet-5-5` | high |
 | reviewer-quality | `claude-sonnet-5-5` | medium |

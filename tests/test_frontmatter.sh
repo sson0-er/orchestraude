@@ -32,6 +32,7 @@ assert_eq "true" "$(field "$ROOT/skills/orchestrate-fable/SKILL.md" disable-mode
 for r in quality security spec tests; do
   assert_eq "[review-rules]" "$(field "$ROOT/agents/reviewer-$r.md" skills)" "reviewer-$r preloads review-rules"
 done
+assert_eq "[review-rules]" "$(field "$ROOT/agents/security-auditor.md" skills)" "security-auditor preloads review-rules"
 # The agents that write README, changelog and UI text get the human-facing
 # rules only through this preload; nothing else points them to the skill.
 assert_file_exists "$ROOT/skills/human-facing-output/SKILL.md" "human-facing-output skill"
@@ -57,9 +58,10 @@ reviewer-quality  claude-sonnet-5-5 medium
 reviewer-security claude-opus-5-5 high
 reviewer-spec     claude-opus-5-5 high
 reviewer-tests    claude-sonnet-5-5 medium
+security-auditor  claude-opus-5-5 high
 triage            claude-opus-5-5 medium
 doc-writer        claude-sonnet-5-5 low
 EOF
-assert_eq 11 "$(ls "$ROOT"/agents/*.md | wc -l | tr -d ' ')" "every agent has a pinned model"
+assert_eq 12 "$(ls "$ROOT"/agents/*.md | wc -l | tr -d ' ')" "every agent has a pinned model"
 
 test_summary

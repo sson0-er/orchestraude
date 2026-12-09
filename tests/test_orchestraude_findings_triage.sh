@@ -212,4 +212,17 @@ no_link 'No location given' "an empty location never links"
 no_link 'Also no location' "an empty location never links (other role)"
 case "$(item 'Raw characters')" in *"L003"*) fail "items of one role are not linked to each other" ;; *) pass ;; esac
 
+# Security audit files have no round in their name ("audit-<component>.findings.security.json");
+# their lows are read like a task's, with the component as the task id.
+mkdir -p "$TMP/audit"
+cat > "$TMP/audit/audit-auth.findings.security.json" <<'EOF'
+{"summary":"a","findings":[
+ {"severity":"high","title":"Session replay","location":"src/s.ts:1","detail":"d","evidence":""},
+ {"severity":"low","title":"Verbose error","location":"src/e.ts:2","detail":"d","evidence":""}
+]}
+EOF
+line_a="$("$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/audit" --out "$TMP/audit-out.md")"
+assert_eq "raw: 1 merged: 1" "$line_a" "only the audit's low is carried to the triage"
+assert_contains "$(cat "$TMP/audit-out.md")" "[security] Verbose error (1 occurrences; tasks: audit-auth)" "audit file parsed as role security, task audit-auth"
+
 test_summary

@@ -46,17 +46,24 @@ echo "## Round 1" > "$D/tasks/01-a.findings.history.md"
 assert_eq "next: phase-4 (pending tasks: 1)" "$(status)" "one task done; findings files are not counted as tasks"
 
 task 02-b done
-assert_eq "next: phase-4.9 (low-findings triage, gate 4)" "$(status)" "all tasks done, gate 4 not passed"
+assert_eq "next: phase-4.8 (security audit)" "$(status)" "all tasks done, no security audit yet"
+
+echo "# Review findings" > "$D/05-audit-findings.md"
+assert_eq "next: phase-4.9 (low-findings triage, gate 4)" "$(status)" "security audit merged, gate 4 not passed"
 
 echo "- gate 4 approved 2026-11-10" >> "$D/gates.md"
 assert_eq "next: phase-5 (documentation)" "$(status)" "gate 4 passed"
 
 # Follow-up tasks appended after gate 4 go back to the task loop, and from
-# there straight to phase 5: gate 4 is on record, so no second triage.
+# there straight to phase 5: gate 4 is on record, so no second security
+# audit and no second triage.
 task 03-c pending
 assert_eq "next: phase-4 (pending tasks: 1)" "$(status)" "follow-up task pending after gate 4"
 task 03-c done
 assert_eq "next: phase-5 (documentation)" "$(status)" "follow-up tasks done, no second triage"
+mv "$D/05-audit-findings.md" "$D/05-audit-findings.md.bak"
+assert_eq "next: phase-5 (documentation)" "$(status)" "a feature past gate 4 never returns to the security audit"
+mv "$D/05-audit-findings.md.bak" "$D/05-audit-findings.md"
 
 echo "- done 2026-11-10" >> "$D/gates.md"
 assert_eq "next: done" "$(status)" "feature complete"
