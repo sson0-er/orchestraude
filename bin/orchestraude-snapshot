@@ -8,15 +8,22 @@
 # orchestration artifacts, not part of the change under review. Unreferenced
 # objects live until git gc prunes them (default two weeks), long enough for
 # a task loop.
+#
+# --out FILE also records the SHA in FILE, and only once the snapshot exists.
+# The orchestrator treats a snapshot file that exists as a recorded snapshot,
+# and a shell redirect would create the file before a failing run.
 set -eu
-usage() { echo "Usage: orchestraude-snapshot [--cwd DIR]" >&2; exit 2; }
-cwd="$PWD"
+usage() { echo "Usage: orchestraude-snapshot [--cwd DIR] [--out FILE]" >&2; exit 2; }
+cwd="$PWD" out=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --cwd) [ $# -ge 2 ] || usage; cwd="$2"; shift 2 ;;
+    --out) [ $# -ge 2 ] || usage; out="$2"; shift 2 ;;
     *) usage ;;
   esac
 done
+# A relative FILE is the caller's path; resolve it before changing directory.
+case "$out" in ""|/*) ;; *) out="$PWD/$out" ;; esac
 cd "$cwd" || exit 2
 git rev-parse --git-dir >/dev/null 2>&1 || { echo "not a git repository: $cwd" >&2; exit 3; }
 # A private index in its own directory (not a bare mktemp file, to avoid the
@@ -31,6 +38,8 @@ GIT_INDEX_FILE="$tmp_index" git add -A -- ':(top)' ':(top,exclude)docs/orchestra
 tree="$(GIT_INDEX_FILE="$tmp_index" git write-tree)"
 parent=""
 if git rev-parse --verify -q HEAD >/dev/null 2>&1; then parent="-p $(git rev-parse HEAD)"; fi
-GIT_AUTHOR_NAME=orchestraude GIT_AUTHOR_EMAIL=orchestraude@localhost \
-GIT_COMMITTER_NAME=orchestraude GIT_COMMITTER_EMAIL=orchestraude@localhost \
-  git commit-tree "$tree" $parent -m "orchestraude snapshot"
+sha="$(GIT_AUTHOR_NAME=orchestraude GIT_AUTHOR_EMAIL=orchestraude@localhost \
+  GIT_COMMITTER_NAME=orchestraude GIT_COMMITTER_EMAIL=orchestraude@localhost \
+  git commit-tree "$tree" $parent -m "orchestraude snapshot")"
+[ -z "$out" ] || echo "$sha" > "$out"
+echo "$sha"

@@ -95,12 +95,48 @@ sha_fresh="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/fresh")"
 assert_exit 0 $? "a repository without commits can be snapshotted"
 assert_eq "first.txt" "$(git -C "$TMP/fresh" ls-tree -r --name-only "$sha_fresh")" "its snapshot holds the working tree"
 
+# --out records the SHA in a file. The orchestrator keeps snapshots that way,
+# and a file that exists counts as a recorded snapshot, so a failed run must
+# not leave one behind (a shell redirect creates the file before the command
+# has run).
+printed="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo" --out "$TMP/recorded.snapshot")"
+assert_exit 0 $? "--out exits 0"
+assert_eq "$printed" "$(cat "$TMP/recorded.snapshot")" "--out writes the SHA it prints, on one line"
+assert_eq "commit" "$(git -C "$TMP/repo" cat-file -t "$printed")" "the recorded SHA names a commit object"
+# A relative --out is the caller's path, not one under --cwd.
+mkdir -p "$TMP/caller"
+(cd "$TMP/caller" && "$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo" --out rel.snapshot >/dev/null)
+assert_file_exists "$TMP/caller/rel.snapshot" "a relative --out is resolved from the caller's directory"
+[ ! -e "$TMP/repo/rel.snapshot" ] && pass || fail "a relative --out must not land under --cwd"
+# git cannot add a nested repository that has no commit, so this snapshot fails.
+mkdir -p "$TMP/broken"
+git -C "$TMP/broken" init -q
+echo "one" > "$TMP/broken/a.txt"
+git init -q "$TMP/broken/nested"
+"$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/broken" --out "$TMP/broken.snapshot" >/dev/null 2>&1
+[ $? -ne 0 ] && pass || fail "a snapshot that git cannot take exits non-zero"
+[ ! -e "$TMP/broken.snapshot" ] && pass || fail "a failed snapshot leaves no --out file"
+"$ROOT/bin/orchestraude-snapshot" --out >/dev/null 2>&1
+assert_exit 2 $? "missing --out value exits 2"
+# A SHA that could not be recorded is a failure too: the orchestrator would go
+# on to read a snapshot file that is not there.
+"$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo" --out "$TMP/no-such-dir/x.snapshot" >/dev/null 2>&1
+[ $? -ne 0 ] && pass || fail "an --out file that cannot be written exits non-zero"
+# The option protects nothing unless the skill uses it for both snapshots.
+skill="$ROOT/skills/orchestrate/SKILL.md"
+for name in base round-N; do
+  grep -qF "orchestraude-snapshot --cwd \"\$PWD\" --out \$T.$name.snapshot" "$skill" && pass || fail "SKILL.md does not record the $name snapshot with --out"
+done
+grep -q 'orchestraude-snapshot[^`]*> ' "$skill" && fail "SKILL.md still redirects a snapshot into a file" || pass
+
 # Non-git directory exits 3. $TMP itself lives under this project's own
 # repo (tests/.tmp/...), so use a directory outside any repo instead.
 notgit="$(mktemp -d "${TMPDIR:-/tmp}/orchestraude-snapshot-notgit.XXXXXX")"
 trap 'rm -rf "$notgit"' EXIT
 "$ROOT/bin/orchestraude-snapshot" --cwd "$notgit" >/dev/null 2>&1
 assert_exit 3 $? "non-git directory exits 3"
+"$ROOT/bin/orchestraude-snapshot" --cwd "$notgit" --out "$TMP/notgit.snapshot" >/dev/null 2>&1
+[ ! -e "$TMP/notgit.snapshot" ] && pass || fail "outside a repository --out writes nothing"
 rm -rf "$notgit"
 trap - EXIT
 
