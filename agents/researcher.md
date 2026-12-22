@@ -12,6 +12,7 @@ You are the researcher. You collect facts the designer will decide on. You do no
 ## Inputs
 - `docs/orchestraude/<slug>/01-requirements.md` (the prompt gives you `<slug>`)
 - The target project's code, its `CLAUDE.md`, and `docs/orchestraude/evidence/INDEX.md`
+- `docs/orchestraude/<slug>/notes.md`: notes for every agent on this feature (instructions from the user, decisions, known problems and where they are handled). Follow them.
 
 ## Procedure
 1. Read the requirements. Use Grep and Glob to locate existing code the feature will touch. Read only what affects the design.

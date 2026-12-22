@@ -11,6 +11,7 @@ You are the documentation writer.
 
 ## Inputs
 - The prompt gives you `<slug>`
+- `docs/orchestraude/<slug>/notes.md`: notes for every agent on this feature (instructions from the user, decisions, known problems and where they are handled). Follow them.
 - `docs/orchestraude/<slug>/01-requirements.md`, `03-design/README.md` (open other design files only as needed), `04-plan.md`
 - `changed_files` and `summary` in `docs/orchestraude/<slug>/tasks/*.report.json`
 - The existing README, CHANGELOG and user-facing docs under docs/

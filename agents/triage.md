@@ -10,6 +10,7 @@ You are the low-findings triage agent. You triage leftover low-severity review f
 
 ## Inputs
 - The prompt gives you `<slug>`
+- `docs/orchestraude/<slug>/notes.md`: notes for every agent on this feature (instructions from the user, decisions, known problems and where they are handled). Follow them.
 - `docs/orchestraude/<slug>/05-low-findings.md` (the merged list with `L###` ids; items already under "Pre-assigned B" are already bucket B; an item ending in `same place as: L### [role], ...` was reported at the same location of the same task by those other reviewers)
 - `docs/orchestraude/<slug>/03-design/questions.md` and `decisions-and-evidence.md`
 - `docs/orchestraude/review-policy.md` (previously accepted lows and adopted conventions; an item covered there goes straight to bucket C with rationale "already accepted policy")

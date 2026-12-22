@@ -21,6 +21,8 @@ Talk to the user in the user's language. Artifacts under `docs/orchestraude/` ar
 
 Do not read the children's deliverables. You read only: a child's final message (short; each agent file sets its length), the task table in `04-plan.md`, the Open questions section of `03-design/questions.md`, the counts line of `*.findings.md`, the finding titles in `03-design-review.md`, the status line `orchestraude-report-check` prints, `open_questions` and the `summary` field of `report.json`, the frontmatter of `tasks/<task>.md`, `$T.base.snapshot` and `$T.round-*.snapshot` (one line each), `05-low-findings-triage.md` in full (it is a summary artifact), and `docs/orchestraude/review-policy.md` (which you append to). The history file is for reviewers, not for you. For evidence you read `INDEX.md` only.
 
+What you send a child is the text this skill gives for it, with the placeholders filled in. Whatever else children must know (an instruction from the user, a decision, a known problem and where it is handled) is a line you append to `docs/orchestraude/$slug/notes.md`; every child reads that file before it starts.
+
 The working directory is the target project root (`$PWD`); all paths below are relative to it. The plugin's `bin/` is on PATH, so `orchestraude-*` commands run as is. Skills and agents from this plugin are registered with the `orchestraude:` prefix; use those names with the Skill and Agent tools.
 
 Run `orchestraude-verify` in the foreground. Only when the project's verify script is known to outlast the Bash timeout, start it with `run_in_background` and wait for the completion notification instead of polling.
@@ -75,7 +77,7 @@ Exit 2 means the report is missing or malformed: treat it exactly like a failed 
 
 Unless `$T.base.snapshot` exists, record the tree before the implementer starts, so round 1 reviewers see only this task's change: `orchestraude-snapshot --cwd "$PWD" --out $T.base.snapshot`. If it already exists, an earlier session started this task: add to the prompt below "An earlier session started this task. Inspect the files in its scope before changing anything."
 
-Launch `orchestraude:implementer` with the Agent tool and keep its agent id: every fix round for this task continues that same agent with SendMessage. Prompt: "slug is $slug, task-id is <task>. Implement the task." The rules are in its agent file; do not repeat them.
+Launch `orchestraude:implementer` with the Agent tool and keep its agent id: every fix round for this task continues that same agent with SendMessage. Prompt: "slug is $slug, task-id is <task>. Implement the task."
 
 If the report is `blocked` or has open questions, show `open_questions` to the user and collect answers. Then continue the implementer (4.4) with:
 
