@@ -63,6 +63,7 @@ claude --plugin-dir /path/to/orchestraude
 | `bin/orchestraude-task` | タスクファイルの記録を管理します。タスクを完了にするか、修正回数を数えて（5 回でユーザーの判断を仰ぎます）History に記録します |
 | `bin/orchestraude-round` | タスクの次のレビューラウンドと、その残り（新しいラウンド、まだ書いていないレビュアー、レビュー済みで未マージ）をファイルから求めて表示します。再開したタスクがラウンドを繰り返したり飛ばしたりしないようにするためです |
 | `bin/orchestraude-findings-merge` | レビューの指摘をまとめ、重大度のしきい値で絞り込みます |
+| `bin/orchestraude-findings-history` | タスクの指摘履歴に追記します。追記するのは、ラウンドごとにまとめた指摘と、修正後に implementer が書いた要約です。履歴は次のラウンド以降のレビュアーが読みます。同じラウンドを記録するのは一度だけです。`orchestraude-round` が、その見出しを「このラウンドを implementer に渡した」という印として読むためです |
 | `bin/orchestraude-findings-triage` | 機能の全タスクに残った low 指摘を、トリアージエージェントが分類する前に決まった手順でまとめます。別々のレビュアーが同じ箇所に出した指摘は統合せず関連付けるので、どれも失われません |
 | `bin/orchestraude-init` | `docs/orchestraude/` の構成を作ります。verify スクリプトがないプロジェクトには、必ず失敗する仮の `scripts/verify.sh` を置きます |
 | `bin/orchestraude-snapshot` | 作業ツリーをコミットオブジェクトとして保存します。これにより、各レビューラウンドはタスクの変更（1 回目）または修正（2 回目以降）だけを diff します |

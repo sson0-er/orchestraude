@@ -125,11 +125,7 @@ orchestraude-findings-merge --out $T.findings.md --fail-on medium \
   $T.round-N.findings.{quality,security,spec,tests}.json
 ```
 
-Exit 2 means a reviewer wrote invalid findings JSON; the error message names the file. Relaunch only that reviewer once and merge again; if it fails a second time, show the user the error and stop. Exit 0: go to 4.5. Exit 1: append this round to the history so the next round's reviewers can read it, then continue the implementer (4.4) with the message below:
-
-```
-{ echo "## Round N"; echo; cat $T.findings.md; echo; } >> $T.findings.history.md
-```
+Exit 2 means a reviewer wrote invalid findings JSON; the error message names the file. Relaunch only that reviewer once and merge again; if it fails a second time, show the user the error and stop. Exit 0: go to 4.5. Exit 1: record the round for the next round's reviewers with `orchestraude-findings-history round $T.md N`, then continue the implementer (4.4) with:
 
 ```
 Review findings for your implementation are in docs/orchestraude/$slug/tasks/<task>.findings.md.
@@ -144,7 +140,7 @@ Before sending the fix, count the attempt: `orchestraude-task attempt $T.md "<re
 
 If you no longer have that agent's id (a new session, a compaction) or SendMessage fails, launch a fresh `orchestraude:implementer` instead and prepend to the message: "You are taking over task <task> from an earlier implementer. Read docs/orchestraude/$slug/tasks/<task>.md, its References, and docs/orchestraude/$slug/tasks/<task>.findings.history.md before you start." Keep the new agent id for the following rounds.
 
-When the fix run ends, apply 4.0 first. Then, when the fix was triggered by review findings (not by a verify failure), append the implementer's stated reasons to the history: `{ echo "### Implementer response after round N"; echo; jq -r .summary $T.report.json | sed 's/^/> /'; echo; } >> $T.findings.history.md`. Then return to 4.2.
+When the fix run ends, apply 4.0 first. Then, when the fix was triggered by review findings (not by a verify failure), append the implementer's stated reasons to the history: `orchestraude-findings-history response $T.md N`. Then return to 4.2.
 
 ### 4.5 Task done
 
