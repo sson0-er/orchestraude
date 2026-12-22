@@ -99,6 +99,39 @@ cp "$TMP/1-foo.findings.quality.json" "$TMP/03-design-review.round-2.json"
 "$ROOT/bin/orchestraude-findings-merge" --out "$TMP/m15.md" "$TMP/03-design-review.round-2.json"
 assert_contains "$(cat "$TMP/m15.md")" "[03-design-review] Reimplements str.strip" "round suffix is not part of the design-review label"
 
+# The gates list findings from the merged file line by line, with the two
+# commands below. Reviewers write free text, so no part of a finding may pass
+# for a heading, another entry or the counts line.
+mkdir -p "$TMP/multi"
+cat > "$TMP/multi/audit-auth.findings.security.json" <<'EOF'
+{"summary":"two highs","findings":[
+ {"severity":"high","title":"Session token replay\nacross instances","location":"src/session.ts:41\nsrc/session.ts:77","detail":"Reproduced with the steps below.\n\n## Reproduction\n- [x] start two instances\n- [ ] replay the cookie\n  - location: not an entry\nhigh: 0, medium: 0, low: 0","evidence":"2026-12-01-replay\nlog"},
+ {"severity":"high","title":"Admin export skips the permission check","location":"src/export.ts:12","detail":"GET /export returns all rows.\r\nNo session is needed.","evidence":""}]}
+EOF
+"$ROOT/bin/orchestraude-findings-merge" --out "$TMP/multi.md" "$TMP/multi/audit-auth.findings.security.json"
+gate4_listing='/^## /{s=$2; next} (s=="high" || s=="medium") && /^(- \[|  - location:)/{print s ": " $0}'
+expected="$(printf '%s\n' \
+  'high: - [security] Session token replay across instances' \
+  'high:   - location: src/session.ts:41 src/session.ts:77' \
+  'high: - [security] Admin export skips the permission check' \
+  'high:   - location: src/export.ts:12')"
+assert_eq "$expected" "$(awk "$gate4_listing" "$TMP/multi.md")" "the gate-4 listing shows every high finding and nothing from a detail"
+expected="$(printf '%s\n' \
+  '- [security] Session token replay across instances' \
+  '- [security] Admin export skips the permission check')"
+assert_eq "$expected" "$(grep '^- \[' "$TMP/multi.md")" "the title listing shows one line per finding"
+assert_eq "1" "$(grep -c '^high: ' "$TMP/multi.md")" "only the counts line looks like a counts line"
+assert_eq "3" "$(grep -c '^## ' "$TMP/multi.md")" "the only headings are the three severity sections"
+md="$(cat "$TMP/multi.md")"
+assert_contains "$md" "## Reproduction" "a detail keeps its own lines"
+assert_contains "$md" "- [ ] replay the cookie" "a detail keeps its list items"
+assert_contains "$md" "No session is needed." "a detail keeps the line after a CRLF"
+assert_contains "$md" "  - evidence: 2026-12-01-replay log" "an evidence value stays on one line"
+assert_eq "0" "$(grep -c "$(printf '\r')" "$TMP/multi.md")" "carriage returns are not copied into the merged file"
+# The listings above must stay the commands the skill files give the orchestrator.
+grep -qF "$gate4_listing" "$ROOT/skills/orchestrate/phase-4.8-to-5.md" && pass || fail "phase-4.8-to-5.md no longer uses the gate-4 listing this test runs"
+grep -qF "grep '^- \\['" "$ROOT/skills/orchestrate/phase-1-to-3.md" && pass || fail "phase-1-to-3.md no longer uses the title listing this test runs"
+
 # Test: temp file cleanup on error (no leak)
 before="$(ls "${TMPDIR:-/tmp}" 2>/dev/null | grep -c '^orchestraude-findings\.' || echo 0)"
 echo 'invalid json' > "$TMP/leak.json"
