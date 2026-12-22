@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Prints which review round of a task is next and what is left of it, derived
+# only from the task's files, so an orchestrator that resumes in a new session
+# or after context compaction neither repeats a round nor skips one. With n
+# the latest round that has a snapshot (<task>.round-<n>.snapshot):
+#
+#   round <n>: missing <roles>  those reviewers have not written their findings
+#   round <n>: merge            all four wrote, and the round is not in the
+#                               history: nobody acted on it yet
+#   round <n+1>: new            round n is in the history, or n is 0
+#
+# The orchestrator appends "## Round <n>" to <task>.findings.history.md when it
+# hands a round's findings to the implementer, and the reviewers of the next
+# round read them there. Starting round n+1 without that entry would review an
+# empty diff and drop what round n found. A round without high or medium
+# findings is never in the history, because its task is marked done right
+# after the merge; if that step was interrupted, "merge" leads to it again.
+#
+# Exit 0 printed, 2 usage or no such task file.
+set -eu
+# Byte-wise matching: in some UTF-8 locales [0-9] holds other digits too.
+LC_ALL=C
+
+usage() { echo "Usage: orchestraude-round TASK.md" >&2; exit 2; }
+
+[ $# -eq 1 ] || usage
+case "$1" in -*) usage ;; esac
+file="$1"
+[ -f "$file" ] || { echo "task file not found: $file" >&2; exit 2; }
+t="${file%.md}"
+
+n=0
+for f in "$t".round-*.snapshot; do
+  k="${f%.snapshot}"; k="${k##*.round-}"
+  # Also skips the pattern itself, which the shell leaves as is without a match.
+  case "$k" in ""|*[!0-9]*) continue ;; esac
+  if [ "$k" -gt "$n" ]; then n="$k"; fi
+done
+
+if [ "$n" -gt 0 ]; then
+  missing=""
+  for role in quality security spec tests; do
+    [ -e "$t.round-$n.findings.$role.json" ] || missing="$missing $role"
+  done
+  if [ -n "$missing" ]; then
+    echo "round $n: missing$missing"
+    exit 0
+  fi
+  if ! grep -Eq "^## Round $n( |\$)" "$t.findings.history.md" 2>/dev/null; then
+    echo "round $n: merge"
+    exit 0
+  fi
+fi
+echo "round $((10#$n + 1)): new"

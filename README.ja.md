@@ -58,6 +58,7 @@ claude --plugin-dir /path/to/orchestraude
 | `bin/orchestraude-report-check` | implementer のレポートをスキーマで検証し、ステータスを表示します |
 | `bin/orchestraude-report-clear` | implementer を再実行する前に古いレポートを消します。レポートを書かずに終わった実行を見逃さないためです。`rm` を使わずコマンドにしているのは、`rm` のたびに確認を求めるセッションでも止まらないようにするためです |
 | `bin/orchestraude-task` | タスクファイルの記録を管理します。タスクを完了にするか、修正回数を数えて（5 回でユーザーの判断を仰ぎます）History に記録します |
+| `bin/orchestraude-round` | タスクの次のレビューラウンドと、その残り（新しいラウンド、まだ書いていないレビュアー、レビュー済みで未マージ）をファイルから求めて表示します。再開したタスクがラウンドを繰り返したり飛ばしたりしないようにするためです |
 | `bin/orchestraude-findings-merge` | レビューの指摘をまとめ、重大度のしきい値で絞り込みます |
 | `bin/orchestraude-findings-triage` | 機能の全タスクに残った low 指摘を、トリアージエージェントが分類する前に決まった手順でまとめます。別々のレビュアーが同じ箇所に出した指摘は統合せず関連付けるので、どれも失われません |
 | `bin/orchestraude-init` | `docs/orchestraude/` の構成を作ります。verify スクリプトがないプロジェクトには、必ず失敗する仮の `scripts/verify.sh` を置きます |

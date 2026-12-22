@@ -106,9 +106,13 @@ Fix the cause within the task's scope, re-run scripts/verify.sh, and rewrite the
 
 ### 4.3 Parallel review
 
-Let n be the number of existing `$T.round-*.snapshot` files. If n is at least 1 and the four `$T.round-n.findings.*.json` files do not all exist, round n was interrupted: N is n, keep its snapshot, and launch only the reviewers whose file is missing. Otherwise N is n + 1; record the tree the reviewers are about to see: `orchestraude-snapshot --cwd "$PWD" > $T.round-N.snapshot`. (Do not take another snapshot when relaunching a single reviewer after a merge exit 2.)
+Run `orchestraude-round $T.md`. It reads the task's files and prints the round N to work on and what is left of it:
 
-Launch all four reviewers with the Agent tool **in the same message**. Prompt for each: "slug is $slug, task-id is <task>, round is N. Snapshots: previous <contents of $T.base.snapshot when N is 1, else $T.round-(N-1).snapshot>, current <contents of $T.round-N.snapshot>. Write your findings JSON." When N >= 2, append: "Previous findings: $T.findings.history.md."
+- `round N: new`: record the tree the reviewers are about to see, `orchestraude-snapshot --cwd "$PWD" > $T.round-N.snapshot`, then launch all four reviewers.
+- `round N: missing <roles>`: an interrupted round. Keep its snapshot and launch only those reviewers.
+- `round N: merge`: reviewed but never merged. Launch nobody; go straight to the merge.
+
+Launch them with the Agent tool **in the same message**. Prompt for each: "slug is $slug, task-id is <task>, round is N. Snapshots: previous <contents of $T.base.snapshot when N is 1, else $T.round-(N-1).snapshot>, current <contents of $T.round-N.snapshot>. Write your findings JSON." When N >= 2, append: "Previous findings: $T.findings.history.md."
 
 - `orchestraude:reviewer-quality` → `$T.round-N.findings.quality.json`
 - `orchestraude:reviewer-security` → `$T.round-N.findings.security.json`
