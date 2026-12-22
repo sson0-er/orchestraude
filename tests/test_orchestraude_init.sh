@@ -50,8 +50,31 @@ mkdir -p "$TMP/custom"
 ORCHESTRAUDE_VERIFY_CMD=tools/check.sh "$ROOT/bin/orchestraude-init" feat --cwd "$TMP/custom" >/dev/null
 [ ! -e "$TMP/custom/scripts/verify.sh" ] && pass || fail "no placeholder when ORCHESTRAUDE_VERIFY_CMD is set"
 
-# slug validation
-"$ROOT/bin/orchestraude-init" "Bad Slug" --cwd "$TMP" 2>/dev/null
-assert_exit 2 $? "rejects invalid slug"
+# Slug validation. A slug becomes a directory name and a file prefix, and
+# orchestraude-report-clear accepts only [a-z0-9-] in it, so a slug that got
+# through here would stop the flow at the first task.
+S="$TMP/slugs"
+mkdir -p "$S"
+rejects() { # slug, what the case shows
+  "$ROOT/bin/orchestraude-init" "$1" --cwd "$S" >/dev/null 2>&1
+  assert_exit 2 $? "$2"
+}
+rejects "Bad Slug" "a slug with a space is rejected"
+rejects "Bad" "an uppercase slug is rejected"
+rejects "bad_slug" "an underscore is rejected"
+rejects "" "an empty slug is rejected"
+rejects "-x" "a slug that starts with a dash is rejected"
+rejects "--help" "an option-like slug is rejected"
+rejects "evidence" "the shared evidence directory is not a slug"
+rejects "decisions" "the shared decisions directory is not a slug"
+# In a UTF-8 locale bash 3.2 (macOS) reads [a-z] as a collation range that
+# also holds uppercase and accented letters.
+LC_ALL=en_US.UTF-8 "$ROOT/bin/orchestraude-init" UserLogin --cwd "$S" >/dev/null 2>&1
+assert_exit 2 $? "an uppercase slug is rejected in a UTF-8 locale"
+LC_ALL=en_US.UTF-8 "$ROOT/bin/orchestraude-init" "Résumé" --cwd "$S" >/dev/null 2>&1
+assert_exit 2 $? "an accented slug is rejected in a UTF-8 locale"
+[ ! -e "$S/docs" ] && pass || fail "a rejected slug creates nothing"
+"$ROOT/bin/orchestraude-init" 2fa-v2 --cwd "$S" >/dev/null
+assert_exit 0 $? "digits and inner dashes are accepted"
 
 test_summary

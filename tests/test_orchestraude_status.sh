@@ -89,8 +89,13 @@ assert_eq "$(printf 'next: phase-1 (requirements, gate 1)\ndesign-model: fable')
 echo "something-else" > "$D3/design-model"
 assert_eq "next: phase-1 (requirements, gate 1)" "$("$ROOT/bin/orchestraude-status" fab --cwd "$TMP")" "an unknown design model is not reported"
 
-"$ROOT/bin/orchestraude-status" "Bad Slug" --cwd "$TMP" >/dev/null 2>&1
-assert_exit 2 $? "invalid slug exits 2"
+# The same slug rules as orchestraude-init; its test gives the reasons.
+for bad in "Bad Slug" Bad bad_slug -x evidence decisions; do
+  "$ROOT/bin/orchestraude-status" "$bad" --cwd "$TMP" >/dev/null 2>&1
+  assert_exit 2 $? "the invalid slug '$bad' exits 2"
+done
+LC_ALL=en_US.UTF-8 "$ROOT/bin/orchestraude-status" UserLogin --cwd "$TMP" >/dev/null 2>&1
+assert_exit 2 $? "an uppercase slug exits 2 in a UTF-8 locale"
 "$ROOT/bin/orchestraude-status" >/dev/null 2>&1
 assert_exit 2 $? "missing slug exits 2"
 
