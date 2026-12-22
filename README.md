@@ -51,6 +51,8 @@ Each task is implemented by one `implementer` subagent, and every fix round cont
 
 A subagent does not see your conversation with the orchestrator: it starts from its task and the feature's files. What it must also know (an instruction you gave during the run, a decision, a known problem and where it is handled) the orchestrator writes into `docs/orchestraude/<feature-slug>/notes.md`, one line per note, and every subagent reads that file before it starts. You can add lines to it yourself.
 
+The plan you approved can still change while the tasks run. Ask the orchestrator to add a task, or to revise one that is not done: the planner makes the change, and you are shown the new and changed rows of the task table. An added task takes the number of the task it follows plus a letter (`05a-<name>`), so no existing task is renumbered. A done task is not revised; what must change in its result becomes a new task. A new task runs after the task in progress at the earliest, because a task run in between would show up in that task's review as its own change. A request that adds a requirement goes to the designer first and becomes a task after that. When a task cannot fix a problem within its scope, the orchestrator proposes such a change itself and asks you before it makes it. Removing a task is not covered.
+
 ## Layout
 
 | Path | Role |

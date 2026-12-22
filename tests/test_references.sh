@@ -80,6 +80,17 @@ for f in "$ROOT"/agents/*.md; do
 done
 grep -qF 'docs/orchestraude/$slug/notes.md' "$ROOT/skills/orchestrate/SKILL.md" && pass || fail "the orchestrate skill does not say where notes for the children go"
 
+# The planner has a mode for follow-up tasks and one for changing the plan, and
+# picks it by the words of its prompt. With the wrong mode a task added in the
+# middle of the implementation is numbered and placed as a follow-up.
+while IFS='|' read -r file prompt mode; do
+  grep -qF "$prompt" "$ROOT/skills/orchestrate/$file" && pass || fail "$file does not launch the planner with \"$prompt\""
+  grep -qF "When the prompt $mode" "$ROOT/agents/planner.md" && pass || fail "the planner has no mode for a prompt that $mode"
+done <<'MODES'
+phase-4.8-to-5.md|Append tasks to 04-plan.md|asks you to append follow-up tasks
+plan-change.md|Change the plan:|asks you to change the plan
+MODES
+
 # scripts/verify.sh is the one verify command: the prompts, the task template
 # and the placeholder all name it. An override read from the environment
 # would make the gate run a command that none of them know.

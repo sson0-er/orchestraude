@@ -61,6 +61,8 @@ Follow the execution order in `04-plan.md`. For each task, `<task>` is the task 
 
 Resuming an unfinished task: if `$T.report.json` exists, the implementer already ran, so run the report check in 4.0 and go to 4.2; otherwise start at 4.1.
 
+To add a task or to revise one that is not done, at the user's request or with their approval, follow `${CLAUDE_SKILL_DIR}/plan-change.md`.
+
 ### 4.0 Implementer reports
 
 Before every implementer launch or continuation, delete the old report so a run that writes none is caught: `orchestraude-report-clear $T.report.json`.
@@ -136,7 +138,7 @@ and rewrite the JSON report.
 
 ### 4.4 Fix
 
-Before sending the fix, count the attempt: `orchestraude-task attempt $T.md "<reason>"`, where the reason is the counts line of `$T.findings.md` or "verify failed". It adds 1 to `attempts` and a line to the task's History. Exit 1 means five attempts are used up and nothing was changed: stop, show the user the counts line of `$T.findings.md`, which reviewer each remaining finding came from and its severity, the latest report summary, and what happened, then ask whether to continue, rework the task definition, or abort. On "continue", run the command again with `--force` after `attempt`. Then send the fix message to this task's implementer with SendMessage, so it fixes with the context of its own implementation.
+Before sending the fix, count the attempt: `orchestraude-task attempt $T.md "<reason>"`, where the reason is the counts line of `$T.findings.md` or "verify failed". It adds 1 to `attempts` and a line to the task's History. Exit 1 means five attempts are used up and nothing was changed: stop, show the user the counts line of `$T.findings.md`, which reviewer each remaining finding came from and its severity, the latest report summary, and what happened, then ask whether to continue, rework the task definition, or abort. For a rework, change the plan as said above. On "continue" or after the rework, run the command again with `--force` after `attempt`. Then send the fix message to this task's implementer with SendMessage, so it fixes with the context of its own implementation.
 
 If you no longer have that agent's id (a new session, a compaction) or SendMessage fails, launch a fresh `orchestraude:implementer` instead and prepend to the message: "You are taking over task <task> from an earlier implementer. Read docs/orchestraude/$slug/tasks/<task>.md, its References, and docs/orchestraude/$slug/tasks/<task>.findings.history.md before you start." Keep the new agent id for the following rounds.
 

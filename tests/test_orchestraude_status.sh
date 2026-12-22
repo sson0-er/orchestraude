@@ -45,6 +45,12 @@ echo "# Review findings" > "$D/tasks/01-a.findings.md"
 echo "## Round 1" > "$D/tasks/01-a.findings.history.md"
 assert_eq "next: phase-4 (pending tasks: 1)" "$(status)" "one task done; findings files are not counted as tasks"
 
+# A task the planner adds after gate 3 has a letter after the number.
+task 01a-c pending
+assert_eq "next: phase-4 (pending tasks: 2)" "$(status)" "a task with a lettered id is counted"
+task 01a-c done
+assert_eq "next: phase-4 (pending tasks: 1)" "$(status)" "a done task with a lettered id is not pending"
+
 task 02-b done
 assert_eq "next: phase-4.8 (security audit)" "$(status)" "all tasks done, no security audit yet"
 
