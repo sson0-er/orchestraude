@@ -63,6 +63,7 @@ A subagent does not see your conversation with the orchestrator: it starts from 
 | `bin/orchestraude-task` | Keeps a task file's bookkeeping: marks the task done, or counts a fix attempt (five before the user decides) and logs it under History |
 | `bin/orchestraude-round` | Prints which review round of a task is next and what is left of it (a new round, reviewers that have not written yet, or a reviewed round that was never merged), so a resumed task neither repeats a round nor skips one |
 | `bin/orchestraude-findings-merge` | Merges review findings and applies a severity threshold |
+| `bin/orchestraude-findings-history` | Appends to a task's findings history, which the reviewers of later rounds read: the merged findings of a round, and the implementer's summary after its fix. A round is recorded only once, because `orchestraude-round` reads its heading as the mark that the round went to the implementer |
 | `bin/orchestraude-findings-triage` | Merges leftover low findings across all tasks of a feature, deterministically, before the triage agent classifies them; items that different reviewers reported at the same place are linked, not merged, so none is dropped |
 | `bin/orchestraude-init` | Creates the `docs/orchestraude/` layout, and a failing placeholder `scripts/verify.sh` when the project has no verify script |
 | `bin/orchestraude-snapshot` | Snapshots the working tree as a commit object so each review round diffs only the task's change (round 1) or the fix (later rounds) |

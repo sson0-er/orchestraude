@@ -14,11 +14,10 @@ reviewed() { # round, then the roles that have written their findings
   local n="$1" role; shift
   for role in "$@"; do echo '{"summary":"clean","findings":[]}' > "$T.round-$n.findings.$role.json"; done
 }
-# What the orchestrator appends when it hands a round's findings to the implementer.
+# What the history holds once a round's findings were handed to the implementer.
 recorded() { printf '## Round %s\n\n# Review findings\n\nhigh: 0, medium: 1, low: 0\n\n' "$1" >> "$T.findings.history.md"; }
-# The orchestrator's append of the implementer's summary after a fix, as the
-# orchestrate skill gives it; the end of this file checks the skill still does.
-responded() { { echo "### Implementer response after round $1"; echo; jq -r .summary "$T.report.json" | sed 's/^/> /'; echo; } >> "$T.findings.history.md"; }
+# The implementer's summary after a fix, appended the way the orchestrator does it.
+responded() { "$ROOT/bin/orchestraude-findings-history" response "$T.md" "$1"; }
 round() { "$ROUND" "$T.md"; }
 
 new_task 01-first
@@ -104,14 +103,6 @@ snapshot 2
 reviewed 2 quality security spec tests
 assert_eq "round 2: merge" "$(round)" "a round heading inside the implementer's summary does not record the round"
 assert_contains "$(cat "$T.findings.history.md")" "Renamed the helper." "the summary is still in the history"
-
-# The two appends this script depends on, as the skill words them.
-skill="$ROOT/skills/orchestrate/SKILL.md"
-grep -qF '{ echo "## Round N"; echo; cat $T.findings.md; echo; } >> $T.findings.history.md' "$skill" && pass || fail "the skill no longer appends the round heading this script reads"
-read -r response_append <<'EOF'
-{ echo "### Implementer response after round N"; echo; jq -r .summary $T.report.json | sed 's/^/> /'; echo; } >> $T.findings.history.md
-EOF
-grep -qF "$response_append" "$skill" && pass || fail "the skill no longer appends the implementer's summary the way responded() does"
 
 err="$("$ROUND" "$tasks/absent.md" 2>&1)"
 assert_exit 2 $? "a missing task file exits 2"

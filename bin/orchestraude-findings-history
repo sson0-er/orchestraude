@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Appends to a task's findings history (<task>.findings.history.md), which the
+# reviewers of later rounds read:
+#
+#   round TASK.md N     the merged findings of round N (<task>.findings.md),
+#                       under "## Round N"
+#   response TASK.md N  the summary of the implementer's report after its fix
+#                       for round N, under "### Implementer response after
+#                       round N"
+#
+# orchestraude-round takes "## Round N" at the start of a line as the record
+# that round N was handed to the implementer. So a round is recorded once, and
+# the summary, which is free text, is quoted line by line.
+#
+# What is appended is read before anything is written: a missing findings
+# file or a report without a summary leaves the history as it was, without a
+# heading that has nothing under it.
+#
+# Exit 0 appended, or the round was already recorded; 1 nothing to append
+# from; 2 usage or no such task file.
+set -eu
+# Byte-wise: in some UTF-8 locales [0-9] holds other digits too, and sed stops
+# at bytes that are not text in the user's locale.
+export LC_ALL=C
+
+usage() {
+  echo "Usage: orchestraude-findings-history round TASK.md N" >&2
+  echo "       orchestraude-findings-history response TASK.md N" >&2
+  exit 2
+}
+
+[ $# -eq 3 ] || usage
+cmd="$1" file="$2" n="$3"
+case "$cmd" in round|response) ;; *) usage ;; esac
+# The number as orchestraude-round prints it, so that it finds the heading.
+case "$n" in ""|0*|*[!0-9]*) usage ;; esac
+[ -f "$file" ] || { echo "task file not found: $file" >&2; exit 2; }
+t="${file%.md}"
+history="$t.findings.history.md"
+
+case "$cmd" in
+  round)
+    body="$(cat "$t.findings.md" 2>/dev/null)" || { echo "merged findings not found: $t.findings.md" >&2; exit 1; }
+    # The pattern orchestraude-round reads the record with.
+    if grep -Eq "^## Round $n( |\$)" "$history" 2>/dev/null; then
+      echo "round $n is already in the history, nothing appended"
+      exit 0
+    fi
+    printf '## Round %s\n\n%s\n\n' "$n" "$body" >> "$history"
+    ;;
+  response)
+    summary="$(jq -er '.summary | strings' "$t.report.json" 2>/dev/null)" || { echo "no summary to append in $t.report.json" >&2; exit 1; }
+    { echo "### Implementer response after round $n"; echo; printf '%s\n' "$summary" | sed 's/^/> /'; echo; } >> "$history"
+    ;;
+esac
