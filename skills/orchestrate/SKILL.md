@@ -145,7 +145,7 @@ Before sending the fix, count the attempt: `orchestraude-task attempt $T.md "<re
 
 If ListAgents no longer shows that agent (a new session, or the agent has exited), launch a fresh `orchestraude:implementer` instead and prepend to the message: "You are taking over task <task> from an earlier session. Read docs/orchestraude/$slug/tasks/<task>.md, its References, and docs/orchestraude/$slug/tasks/<task>.findings.history.md before you start." Keep the new agent id for the following rounds.
 
-When the fix run ends, apply 4.0 first. Then, when the fix was triggered by review findings (not by a verify failure), append the implementer's stated reasons to the history: `{ echo "### Implementer response after round N"; echo; jq -r .summary $T.report.json; echo; } >> $T.findings.history.md`. Then return to 4.2.
+When the fix run ends, apply 4.0 first. Then, when the fix was triggered by review findings (not by a verify failure), append the implementer's stated reasons to the history: `{ echo "### Implementer response after round N"; echo; jq -r .summary $T.report.json | sed 's/^/> /'; echo; } >> $T.findings.history.md`. Then return to 4.2.
 
 ### 4.5 Task done
 

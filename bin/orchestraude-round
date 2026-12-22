@@ -16,6 +16,11 @@
 # findings is never in the history, because its task is marked done right
 # after the merge; if that step was interrupted, "merge" leads to it again.
 #
+# The history also holds text that reviewers and the implementer wrote. None
+# of it can start a line with "## Round": orchestraude-findings-merge keeps
+# finding text off the start of a line, and the orchestrator quotes the
+# implementer's summary with "> ".
+#
 # Exit 0 printed, 2 usage or no such task file.
 set -eu
 # Byte-wise matching: in some UTF-8 locales [0-9] holds other digits too.

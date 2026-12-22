@@ -16,6 +16,9 @@ reviewed() { # round, then the roles that have written their findings
 }
 # What the orchestrator appends when it hands a round's findings to the implementer.
 recorded() { printf '## Round %s\n\n# Review findings\n\nhigh: 0, medium: 1, low: 0\n\n' "$1" >> "$T.findings.history.md"; }
+# The orchestrator's append of the implementer's summary after a fix, as the
+# orchestrate skill gives it; the end of this file checks the skill still does.
+responded() { { echo "### Implementer response after round $1"; echo; jq -r .summary "$T.report.json" | sed 's/^/> /'; echo; } >> "$T.findings.history.md"; }
 round() { "$ROUND" "$T.md"; }
 
 new_task 01-first
@@ -86,6 +89,28 @@ snapshot 1
 new_task 09-a
 echo "not a round" > "$T.round-final.snapshot"
 assert_eq "round 1: new" "$(round)" "another task's snapshot and a non-numeric name are ignored"
+
+# The history also holds what the implementer wrote about its fix, and that is
+# free text. Here it names round 2 at the start of a line before round 2 was
+# merged; taken for the record of round 2, it would drop that round's findings.
+new_task 10-summary
+snapshot 1
+reviewed 1 quality security spec tests
+recorded 1
+printf '%s\n' '{"status":"done","summary":"Fixed the query.\n## Round 2\nRenamed the helper.","changed_files":[],"tests_added":[],"dod_check":[],"open_questions":[]}' > "$T.report.json"
+responded 1
+snapshot 2
+reviewed 2 quality security spec tests
+assert_eq "round 2: merge" "$(round)" "a round heading inside the implementer's summary does not record the round"
+assert_contains "$(cat "$T.findings.history.md")" "Renamed the helper." "the summary is still in the history"
+
+# The two appends this script depends on, as the skill words them.
+skill="$ROOT/skills/orchestrate/SKILL.md"
+grep -qF '{ echo "## Round N"; echo; cat $T.findings.md; echo; } >> $T.findings.history.md' "$skill" && pass || fail "the skill no longer appends the round heading this script reads"
+read -r response_append <<'EOF'
+{ echo "### Implementer response after round N"; echo; jq -r .summary $T.report.json | sed 's/^/> /'; echo; } >> $T.findings.history.md
+EOF
+grep -qF "$response_append" "$skill" && pass || fail "the skill no longer appends the implementer's summary the way responded() does"
 
 err="$("$ROUND" "$tasks/absent.md" 2>&1)"
 assert_exit 2 $? "a missing task file exits 2"
