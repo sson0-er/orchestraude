@@ -3,7 +3,7 @@ name: orchestrate
 description: Drives a feature end to end. Requirements (interactive), research, design, design review, planning, then per task implementation, deterministic verify gate, four parallel reviews and a bounded fix loop, then a security audit of the whole system, then a low-findings triage with a fourth gate, then documentation. Waits for the user at four approval gates.
 argument-hint: <feature-slug>
 arguments: [slug]
-allowed-tools: Read, Write, Edit, Bash, Agent, SendMessage, ListAgents, AskUserQuestion, Skill, Glob, Grep
+allowed-tools: Read, Write, Edit, Bash, Agent, SendMessage, AskUserQuestion, Skill, Glob, Grep
 ---
 
 # Orchestration: $slug
@@ -55,7 +55,7 @@ If `CLAUDE.md` does not exist in the project root, tell the user that every chil
 
 ## Phase 4: task loop (sequential)
 
-Follow the execution order in `04-plan.md`. For each task, `<task>` is the task id (for example `01-add-model`) and `T=docs/orchestraude/$slug/tasks/<task>`. Process only tasks whose `status` is not `done`, in the plan's execution order.
+Follow the execution order in `04-plan.md`. For each task, `<task>` is the task id (for example `01-add-model`) and `T=docs/orchestraude/$slug/tasks/<task>`. Process only tasks whose `status` is not `done`.
 
 Resuming an unfinished task: if `$T.report.json` exists, the implementer already ran, so run the report check in 4.0 and go to 4.2; otherwise start at 4.1.
 
@@ -69,7 +69,7 @@ After every implementer run (the initial one and every continuation), before any
 orchestraude-report-check $T.report.json
 ```
 
-Exit 2 means the report is missing or malformed: treat it exactly like a failed implementer run (see Escalation rules). Otherwise the command prints `status: <status> open_questions: <n>`. If `status` is `blocked` or `open_questions` is not 0, follow the blocked procedure in 4.1: only the user can answer an open question, so it must not reach the reviewers as a finding. The attempt limit in 4.4 applies only to fix attempts triggered by verify failures or review findings, never to a blocked continuation.
+Exit 2 means the report is missing or malformed: treat it exactly like a failed implementer run (see Escalation rules). Otherwise the command prints `status: <status> open_questions: <n>`. If `status` is `blocked` or `open_questions` is not 0, follow the blocked procedure in 4.1: only the user can answer an open question, so it must not reach the reviewers as a finding.
 
 ### 4.1 Implement
 
@@ -106,7 +106,7 @@ Fix the cause within the task's scope, re-run scripts/verify.sh, and rewrite the
 
 ### 4.3 Parallel review
 
-Run `orchestraude-round $T.md`. It reads the task's files and prints the round N to work on and what is left of it:
+Run `orchestraude-round $T.md`. It prints the round N to work on and what is left of it:
 
 - `round N: new`: record the tree the reviewers are about to see, `orchestraude-snapshot --cwd "$PWD" --out $T.round-N.snapshot`, then launch all four reviewers.
 - `round N: missing <roles>`: an interrupted round. Keep its snapshot and launch only those reviewers.
@@ -114,10 +114,7 @@ Run `orchestraude-round $T.md`. It reads the task's files and prints the round N
 
 Launch them with the Agent tool **in the same message**. Prompt for each: "slug is $slug, task-id is <task>, round is N. Snapshots: previous <contents of $T.base.snapshot when N is 1, else $T.round-(N-1).snapshot>, current <contents of $T.round-N.snapshot>. Write your findings JSON." When N >= 2, append: "Previous findings: $T.findings.history.md."
 
-- `orchestraude:reviewer-quality` → `$T.round-N.findings.quality.json`
-- `orchestraude:reviewer-security` → `$T.round-N.findings.security.json`
-- `orchestraude:reviewer-spec` → `$T.round-N.findings.spec.json`
-- `orchestraude:reviewer-tests` → `$T.round-N.findings.tests.json`
+The reviewers are `orchestraude:reviewer-quality`, `orchestraude:reviewer-security`, `orchestraude:reviewer-spec` and `orchestraude:reviewer-tests`; each writes `$T.round-N.findings.<role>.json`.
 
 When all four exist, merge:
 
@@ -143,7 +140,7 @@ and rewrite the JSON report.
 
 Before sending the fix, count the attempt: `orchestraude-task attempt $T.md "<reason>"`, where the reason is the counts line of `$T.findings.md` or "verify failed". It adds 1 to `attempts` and a line to the task's History. Exit 1 means five attempts are used up and nothing was changed: stop, show the user the counts line of `$T.findings.md`, which reviewer each remaining finding came from and its severity, the latest report summary, and what happened, then ask whether to continue, rework the task definition, or abort. On "continue", run the command again with `--force` after `attempt`. Then send the fix message to this task's implementer with SendMessage, so it fixes with the context of its own implementation.
 
-If ListAgents no longer shows that agent (a new session, or the agent has exited), launch a fresh `orchestraude:implementer` instead and prepend to the message: "You are taking over task <task> from an earlier session. Read docs/orchestraude/$slug/tasks/<task>.md, its References, and docs/orchestraude/$slug/tasks/<task>.findings.history.md before you start." Keep the new agent id for the following rounds.
+If you no longer have that agent's id (a new session, a compaction) or SendMessage fails, launch a fresh `orchestraude:implementer` instead and prepend to the message: "You are taking over task <task> from an earlier implementer. Read docs/orchestraude/$slug/tasks/<task>.md, its References, and docs/orchestraude/$slug/tasks/<task>.findings.history.md before you start." Keep the new agent id for the following rounds.
 
 When the fix run ends, apply 4.0 first. Then, when the fix was triggered by review findings (not by a verify failure), append the implementer's stated reasons to the history: `{ echo "### Implementer response after round N"; echo; jq -r .summary $T.report.json | sed 's/^/> /'; echo; } >> $T.findings.history.md`. Then return to 4.2.
 
