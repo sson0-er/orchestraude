@@ -1,7 +1,7 @@
 ---
 name: security-auditor
 description: After every task of a feature is done, audits the whole system from one design component's point of view for vulnerabilities that per-task reviews cannot see, tries to reproduce what it reports, and writes a findings JSON. Does not change the code.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 tools: Read, Grep, Glob, Bash, Write
 skills: [review-rules]

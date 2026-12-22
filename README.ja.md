@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-機能ひとつを、要件定義からレビュー済みのコードと更新済みのドキュメントまで進める Claude Code プラグインです。Claude Code のセッションがオーケストレーターになり、各工程（調査、設計、設計レビュー、計画、実装、レビュー）を役割ごとのサブエージェント（Opus 5.5 または Sonnet 5.5）に任せます。途中 4 か所で止まり、あなたの承認を待ちます。
+機能ひとつを、要件定義からレビュー済みのコードと更新済みのドキュメントまで進める Claude Code プラグインです。Claude Code のセッションがオーケストレーターになり、各工程（調査、設計、設計レビュー、計画、実装、レビュー）を役割ごとのサブエージェント（Opus 5.6 または Sonnet 5.6）に任せます。途中 4 か所で止まり、あなたの承認を待ちます。
 
 ## 前提条件
 
@@ -75,13 +75,13 @@ claude --plugin-dir /path/to/orchestraude
 
 | エージェント | モデル | effort |
 |---|---|---|
-| designer, design-reviewer, planner | `claude-opus-5-5` | high |
-| reviewer-spec, reviewer-security, security-auditor | `claude-opus-5-5` | high |
-| triage | `claude-opus-5-5` | medium |
-| implementer | `claude-sonnet-5-5` | high |
-| reviewer-quality | `claude-sonnet-5-5` | medium |
-| researcher, reviewer-tests | `claude-sonnet-5-5` | medium |
-| doc-writer | `claude-sonnet-5-5` | low |
+| designer, design-reviewer, planner | `claude-opus-5-6` | high |
+| reviewer-spec, reviewer-security, security-auditor | `claude-opus-5-6` | high |
+| triage | `claude-opus-5-6` | medium |
+| implementer | `claude-sonnet-5-6` | high |
+| reviewer-quality | `claude-sonnet-5-6` | medium |
+| researcher, reviewer-tests | `claude-sonnet-5-6` | medium |
+| doc-writer | `claude-sonnet-5-6` | low |
 
 各エージェントのモデルと effort はそれぞれの frontmatter で設定しています。この表の内容は `tests/test_frontmatter.sh` で固定しています。
 
@@ -91,7 +91,7 @@ claude --plugin-dir /path/to/orchestraude
 /orchestraude:orchestrate-fable <feature-slug>
 ```
 
-同じ流れを、designer、design-reviewer、planner だけ Opus 5.5 の代わりに Fable 5.2 で、同じ effort のまま動かします。ほかの役割は表のとおりのモデルです。開始できるのはユーザーだけで、Claude が自分で選ぶことはありません。
+同じ流れを、designer、design-reviewer、planner だけ Opus 5.6 の代わりに Fable 5.2 で、同じ effort のまま動かします。ほかの役割は表のとおりのモデルです。開始できるのはユーザーだけで、Claude が自分で選ぶことはありません。
 
 この選択は `docs/orchestraude/<feature-slug>/design-model` に保存され、その機能が終わるまで有効です。どちらのコマンドで再開しても、設計系の役割は Fable のままです。Opus に戻すにはこのファイルを削除します。
 

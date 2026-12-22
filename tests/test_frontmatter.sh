@@ -49,18 +49,18 @@ while read -r agent model effort; do
   assert_eq "$model" "$(field "$f" model)" "$agent model"
   assert_eq "$effort" "$(field "$f" effort)" "$agent effort"
 done <<'EOF'
-researcher        claude-sonnet-5-5 medium
-designer          claude-opus-5-5 high
-design-reviewer   claude-opus-5-5 high
-planner           claude-opus-5-5 high
-implementer       claude-sonnet-5-5 high
-reviewer-quality  claude-sonnet-5-5 medium
-reviewer-security claude-opus-5-5 high
-reviewer-spec     claude-opus-5-5 high
-reviewer-tests    claude-sonnet-5-5 medium
-security-auditor  claude-opus-5-5 high
-triage            claude-opus-5-5 medium
-doc-writer        claude-sonnet-5-5 low
+researcher        claude-sonnet-5-6 medium
+designer          claude-opus-5-6 high
+design-reviewer   claude-opus-5-6 high
+planner           claude-opus-5-6 high
+implementer       claude-sonnet-5-6 high
+reviewer-quality  claude-sonnet-5-6 medium
+reviewer-security claude-opus-5-6 high
+reviewer-spec     claude-opus-5-6 high
+reviewer-tests    claude-sonnet-5-6 medium
+security-auditor  claude-opus-5-6 high
+triage            claude-opus-5-6 medium
+doc-writer        claude-sonnet-5-6 low
 EOF
 assert_eq 12 "$(ls "$ROOT"/agents/*.md | wc -l | tr -d ' ')" "every agent has a pinned model"
 

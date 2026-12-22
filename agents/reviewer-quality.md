@@ -1,7 +1,7 @@
 ---
 name: reviewer-quality
 description: Reviews an implementation diff for correctness and code quality and writes a findings JSON. Detects logic errors, redundancy, reinvention of standard-library or in-repo utilities, and unclear intent.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 tools: Read, Grep, Glob, Bash, Write
 skills: [review-rules]

@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-A Claude Code plugin that takes a feature from requirements to reviewed code and updated docs. Your Claude Code session acts as the orchestrator and hands each step (research, design, design review, planning, implementation, review) to a role-specific subagent on Opus 5.5 or Sonnet 5.5, stopping for your approval at four points.
+A Claude Code plugin that takes a feature from requirements to reviewed code and updated docs. Your Claude Code session acts as the orchestrator and hands each step (research, design, design review, planning, implementation, review) to a role-specific subagent on Opus 5.6 or Sonnet 5.6, stopping for your approval at four points.
 
 ## Prerequisites
 
@@ -75,13 +75,13 @@ Roles whose mistakes carry into every later task run on Opus; high-volume roles 
 
 | Agent | Model | Effort |
 |---|---|---|
-| designer, design-reviewer, planner | `claude-opus-5-5` | high |
-| reviewer-spec, reviewer-security, security-auditor | `claude-opus-5-5` | high |
-| triage | `claude-opus-5-5` | medium |
-| implementer | `claude-sonnet-5-5` | high |
-| reviewer-quality | `claude-sonnet-5-5` | medium |
-| researcher, reviewer-tests | `claude-sonnet-5-5` | medium |
-| doc-writer | `claude-sonnet-5-5` | low |
+| designer, design-reviewer, planner | `claude-opus-5-6` | high |
+| reviewer-spec, reviewer-security, security-auditor | `claude-opus-5-6` | high |
+| triage | `claude-opus-5-6` | medium |
+| implementer | `claude-sonnet-5-6` | high |
+| reviewer-quality | `claude-sonnet-5-6` | medium |
+| researcher, reviewer-tests | `claude-sonnet-5-6` | medium |
+| doc-writer | `claude-sonnet-5-6` | low |
 
 Each agent sets its model and effort in its frontmatter; `tests/test_frontmatter.sh` pins this table.
 
@@ -91,7 +91,7 @@ Each agent sets its model and effort in its frontmatter; `tests/test_frontmatter
 /orchestraude:orchestrate-fable <feature-slug>
 ```
 
-runs the same flow with designer, design-reviewer and planner on Fable 5.2 instead of Opus 5.5, at the same effort. Every other role keeps the model in the table. Only the user can start it; Claude never picks it on its own.
+runs the same flow with designer, design-reviewer and planner on Fable 5.2 instead of Opus 5.6, at the same effort. Every other role keeps the model in the table. Only the user can start it; Claude never picks it on its own.
 
 The choice is stored in `docs/orchestraude/<feature-slug>/design-model` and holds for the life of the feature: resuming with either command keeps the design roles on Fable. Delete that file to go back to Opus.
 

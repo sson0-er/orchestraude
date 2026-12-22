@@ -1,6 +1,6 @@
 ---
 name: orchestrate-fable
-description: The orchestrate flow with the design roles (designer, design-reviewer, planner) on Fable 5.2 instead of Opus 5.5. Every other role keeps its model. Started only by the user.
+description: The orchestrate flow with the design roles (designer, design-reviewer, planner) on Fable 5.2 instead of Opus 5.6. Every other role keeps its model. Started only by the user.
 argument-hint: <feature-slug>
 arguments: [slug]
 allowed-tools: Bash, Skill
