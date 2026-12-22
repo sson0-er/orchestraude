@@ -91,6 +91,18 @@ assert_contains "$(frontmatter "$TMP/limit.md")" "attempts: 6" "--force incremen
 "$TASK" attempt "$TMP/limit.md" "verify failed" >/dev/null
 assert_exit 1 $? "past the limit every further attempt is refused again"
 
+# A count someone padded by hand is still a decimal number. Read as octal, 08
+# is an arithmetic error that empties the task file, and 010 is 8.
+make_task "$TMP/padded.md" 08
+out="$("$TASK" attempt --force "$TMP/padded.md" "verify failed" 2>/dev/null)"
+assert_exit 0 $? "a zero-padded count is accepted"
+assert_eq "attempt: 9" "$out" "08 counts as eight"
+assert_contains "$(frontmatter "$TMP/padded.md")" "attempts: 9" "the padded count is replaced by the new number"
+assert_eq "1" "$(grep -c '^# Task 01: a$' "$TMP/padded.md")" "the task body survives a padded count"
+make_task "$TMP/octal.md" 010
+out="$("$TASK" attempt --force "$TMP/octal.md" "verify failed")"
+assert_eq "attempt: 11" "$out" "010 counts as ten, not as octal eight"
+
 # --- not a task file, bad usage ---
 "$TASK" done "$TMP/absent.md" 2>/dev/null
 assert_exit 2 $? "a missing file exits 2"
