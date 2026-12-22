@@ -153,6 +153,17 @@ assert_contains "$md" "  - evidence: 2026-12-01-replay log" "an evidence value s
 assert_eq "0" "$(grep -c "$(printf '\r')" "$TMP/multi.md")" "carriage returns are not copied into the merged file"
 # The file is committed with the project; a blank line of a detail stays empty.
 assert_eq "0" "$(grep -c '[[:space:]]$' "$TMP/multi.md")" "no line of the merged file ends in whitespace"
+# Only line breaks and the ASCII blanks around them are changed. Japanese text
+# puts a full-width space (U+3000) inside a title and at the start of a paragraph.
+cat > "$TMP/multi/ja.findings.security.json" <<'EOF'
+{"summary":"one high","findings":[
+ {"severity":"high","title":"認証　トークンの検証漏れ","location":"src/auth.ts:10","detail":"　期限切れのトークンが通る。\n\n　再現手順は次のとおり。","evidence":""}]}
+EOF
+"$ROOT/bin/orchestraude-findings-merge" --out "$TMP/ja.md" "$TMP/multi/ja.findings.security.json"
+md="$(cat "$TMP/ja.md")"
+assert_contains "$md" "- [security] 認証　トークンの検証漏れ" "a full-width space in a title is kept"
+assert_contains "$md" "  - detail: 　期限切れのトークンが通る。" "a full-width space that opens a detail is kept"
+assert_contains "$md" "    　再現手順は次のとおり。" "a full-width space that opens a later paragraph is kept"
 # The listings above must stay the commands the skill files give the orchestrator.
 grep -qF "$gate4_listing" "$ROOT/skills/orchestrate/phase-4.8-to-5.md" && pass || fail "phase-4.8-to-5.md no longer uses the gate-4 listing this test runs"
 grep -qF "grep '^- \\['" "$ROOT/skills/orchestrate/phase-1-to-3.md" && pass || fail "phase-1-to-3.md no longer uses the title listing this test runs"

@@ -57,15 +57,14 @@ h="$(count high)"; m="$(count medium)"; l="$(count low)"
 # The gates list findings from this file line by line, and reviewers write
 # free text. So a title, location and evidence stay on one line, and a detail
 # keeps its lines but indented under its bullet: nothing a reviewer wrote can
-# then start a line as a heading, another entry or the counts line.
+# then start a line as a heading, another entry or the counts line. one_line
+# names ASCII blanks: \s would also take the full-width space of Japanese text.
 section() {
   echo "## $1"
   echo
   jq -r --arg s "$1" '
-    def one_line: gsub("\\s+"; " ") | sub("^ "; "") | sub(" $"; "");
-    def indented:
-      gsub("[ \t]*(\r\n?|\n)"; "\n") | sub("\\A\\s+"; "") | sub("\\s+\\z"; "")
-      | gsub("\n(?=[^\n])"; "\n    ");
+    def one_line: gsub("[ \t\r\n]+"; " ");
+    def indented: gsub("\r\n?"; "\n") | gsub("\n(?=[^\n])"; "\n    ");
     select(.severity == $s)
     | "- [\(.role)] \(.title | one_line)\n  - location: \(.location | one_line)\n  - detail: \(.detail | indented)\n  - evidence: \(.evidence | one_line | if . == "" then "(none)" else . end)"
   ' "$tagged"
