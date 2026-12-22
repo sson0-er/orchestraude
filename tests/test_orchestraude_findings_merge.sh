@@ -33,6 +33,29 @@ assert_exit 0 $? "--fail-on high passes with only medium"
 "$ROOT/bin/orchestraude-findings-merge" --out "$TMP/m4.md" --fail-on medium "$TMP/1-foo.findings.quality.json"
 assert_exit 1 $? "--fail-on medium fails with a medium"
 
+# --fail-on names the lowest severity that blocks: that one and every higher
+# one fail the merge, anything lower and a clean review pass. The task loop
+# and the design review both run on "medium".
+cat > "$TMP/1-foo.findings.spec.json" <<'EOF'
+{"summary":"one low","findings":[
+ {"severity":"low","title":"Typo in a log message","location":"src/a.py:3","detail":"recieve","evidence":""}]}
+EOF
+gate() { "$ROOT/bin/orchestraude-findings-merge" --out "$TMP/gate.md" --fail-on "$@"; }
+gate medium "$TMP/1-foo.findings.security.json"
+assert_exit 1 $? "--fail-on medium fails with only a high"
+gate medium "$TMP/1-foo.findings.spec.json"
+assert_exit 0 $? "--fail-on medium passes with only a low"
+gate medium "$TMP/1-foo.findings.tests.json"
+assert_exit 0 $? "--fail-on medium passes without findings"
+gate low "$TMP/1-foo.findings.spec.json"
+assert_exit 1 $? "--fail-on low fails with a low"
+gate low "$TMP/1-foo.findings.security.json"
+assert_exit 1 $? "--fail-on low fails with only a high"
+gate low "$TMP/1-foo.findings.tests.json"
+assert_exit 0 $? "--fail-on low passes without findings"
+gate high "$TMP/1-foo.findings.spec.json"
+assert_exit 0 $? "--fail-on high passes with only a low"
+
 echo 'not json' > "$TMP/bad.json"
 "$ROOT/bin/orchestraude-findings-merge" --out "$TMP/m5.md" "$TMP/bad.json" 2>/dev/null
 assert_exit 2 $? "invalid json exits 2"
@@ -128,6 +151,8 @@ assert_contains "$md" "- [ ] replay the cookie" "a detail keeps its list items"
 assert_contains "$md" "No session is needed." "a detail keeps the line after a CRLF"
 assert_contains "$md" "  - evidence: 2026-12-01-replay log" "an evidence value stays on one line"
 assert_eq "0" "$(grep -c "$(printf '\r')" "$TMP/multi.md")" "carriage returns are not copied into the merged file"
+# The file is committed with the project; a blank line of a detail stays empty.
+assert_eq "0" "$(grep -c '[[:space:]]$' "$TMP/multi.md")" "no line of the merged file ends in whitespace"
 # The listings above must stay the commands the skill files give the orchestrator.
 grep -qF "$gate4_listing" "$ROOT/skills/orchestrate/phase-4.8-to-5.md" && pass || fail "phase-4.8-to-5.md no longer uses the gate-4 listing this test runs"
 grep -qF "grep '^- \\['" "$ROOT/skills/orchestrate/phase-1-to-3.md" && pass || fail "phase-1-to-3.md no longer uses the title listing this test runs"

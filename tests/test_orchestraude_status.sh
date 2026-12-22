@@ -79,6 +79,13 @@ printf -- '---\nid: 01-a\nstatus: done\n---\n' > "$D2/tasks/01-a.md"
 printf -- '- gate 2 approved 2026-11-10\n- gate 3 approved 2026-11-10\n- gate 4 skipped 2026-11-10: no low findings\n' > "$D2/gates.md"
 assert_eq "next: phase-5 (documentation)" "$("$ROOT/bin/orchestraude-status" other --cwd "$TMP")" "skipped gate 4 counts as passed"
 
+# A task's state is the status in its frontmatter. The body is the planner's
+# prose and may start a line with the same word.
+printf -- '---\nid: 01-a\nstatus: done\n---\n# Task\n\nstatus: pending until the migration ran\n' > "$D2/tasks/01-a.md"
+assert_eq "next: phase-5 (documentation)" "$("$ROOT/bin/orchestraude-status" other --cwd "$TMP")" "a done task stays done whatever its body says"
+printf -- '---\nid: 01-a\nstatus: pending\n---\n# Task\n\nstatus: done once the migration ran\n' > "$D2/tasks/01-a.md"
+assert_eq "next: phase-4 (pending tasks: 1)" "$("$ROOT/bin/orchestraude-status" other --cwd "$TMP")" "a pending task stays pending whatever its body says"
+
 # The Fable variant records its choice in the feature directory. The status
 # repeats it on every call, so a resumed or compacted orchestrator still
 # launches the design roles on that model.

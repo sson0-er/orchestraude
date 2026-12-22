@@ -50,6 +50,17 @@ JSON
 "$ROOT/bin/orchestraude-report-check" "$TMP/bad-files.json" >/dev/null 2>&1
 assert_exit 2 $? "non-string changed_files entry exits 2"
 
+# open_questions decides whether the orchestrator stops to ask the user, so
+# anything but a list of strings is rejected instead of being counted.
+for value in '"What is the TTL?"' '[1]' 'null'; do
+  printf '{"status":"blocked","summary":"s","changed_files":[],"tests_added":[],"dod_check":[],"open_questions":%s}\n' "$value" > "$TMP/bad-questions.json"
+  "$ROOT/bin/orchestraude-report-check" "$TMP/bad-questions.json" >/dev/null 2>&1
+  assert_exit 2 $? "open_questions $value exits 2"
+done
+echo '{"status":"blocked","summary":"s","changed_files":[],"tests_added":[],"dod_check":[]}' > "$TMP/no-questions.json"
+"$ROOT/bin/orchestraude-report-check" "$TMP/no-questions.json" >/dev/null 2>&1
+assert_exit 2 $? "missing open_questions exits 2"
+
 "$ROOT/bin/orchestraude-report-check" "$TMP/does-not-exist.json" >/dev/null 2>&1
 assert_exit 2 $? "missing file exits 2"
 
