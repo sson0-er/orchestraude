@@ -45,11 +45,6 @@ out_own="$("$ROOT/bin/orchestraude-init" feat --cwd "$TMP/own")"
 assert_eq "$(printf '#!/bin/sh\nexit 0')" "$(cat "$TMP/own/scripts/verify.sh")" "an existing verify script is left alone"
 case "$out_own" in *"created scripts/verify.sh"*) fail "init must not claim to create an existing script" ;; *) pass ;; esac
 
-# A project that names its own verify command does not want scripts/verify.sh.
-mkdir -p "$TMP/custom"
-ORCHESTRAUDE_VERIFY_CMD=tools/check.sh "$ROOT/bin/orchestraude-init" feat --cwd "$TMP/custom" >/dev/null
-[ ! -e "$TMP/custom/scripts/verify.sh" ] && pass || fail "no placeholder when ORCHESTRAUDE_VERIFY_CMD is set"
-
 # Slug validation. A slug becomes a directory name and a file prefix, and
 # orchestraude-report-clear accepts only [a-z0-9-] in it, so a slug that got
 # through here would stop the flow at the first task.

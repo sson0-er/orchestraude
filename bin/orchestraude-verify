@@ -22,7 +22,7 @@ if [ "${log#/}" = "$log" ]; then
   log="$(pwd)/$log"
 fi
 
-cmd="${ORCHESTRAUDE_VERIFY_CMD:-scripts/verify.sh}"
+cmd="scripts/verify.sh"
 cd "$cwd" || exit 2
 
 # Create log directory before any exit path to ensure error messages are captured

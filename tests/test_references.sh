@@ -72,6 +72,12 @@ for f in templates/requirements.md skills/define-requirements/SKILL.md skills/or
   grep -q 'Documentation language' "$ROOT/$f" && pass || fail "$f names the Documentation language line"
 done
 
+# scripts/verify.sh is the one verify command: the prompts, the task template
+# and the placeholder all name it. An override read from the environment
+# would make the gate run a command that none of them know.
+left="$(grep -rl 'ORCHESTRAUDE_VERIFY_CMD' "$ROOT/bin" "$ROOT/skills" "$ROOT/agents" "$ROOT/templates" "$ROOT"/README*.md)"
+[ -z "$left" ] && pass || fail "the verify command is not configurable, but these still name an override: $(echo $left)"
+
 # After context compaction Claude Code re-attaches only the first 5,000 tokens
 # of an invoked skill. This file measured 2.7 bytes per token (input-token
 # difference of `claude -p` with and without it, 2026-11-10), so 11,000 bytes

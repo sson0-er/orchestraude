@@ -3,11 +3,6 @@
 # stays dependency-free on a stock macOS (bash 3.2).
 set -u
 
-# The scripts under test read this override, and the README tells users to
-# export it. A value from the caller's shell would change what every test
-# runs; the tests that cover the override set it for one command.
-unset ORCHESTRAUDE_VERIFY_CMD
-
 _PASS=0
 _FAIL=0
 

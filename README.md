@@ -9,7 +9,7 @@ A Claude Code plugin that takes a feature from requirements to reviewed code and
 - Claude Code, `git` and `jq`
 - macOS or Linux (bash 3.2 or newer)
 - The target project is a git repository: each review round diffs snapshots of the working tree
-- In the target project: `scripts/verify.sh`, one executable that runs lint, type checks, build, tests and prints a coverage summary (must be executable; `ORCHESTRAUDE_VERIFY_CMD` takes a single executable path, no arguments). A project without one, such as a new repository, gets a placeholder that always fails: the design names the real checks and the first planned task writes them
+- In the target project: `scripts/verify.sh`, one executable that runs lint, type checks, build, tests and prints a coverage summary (must be executable). A project without one, such as a new repository, gets a placeholder that always fails: the design names the real checks and the first planned task writes them
 - In the target project: `CLAUDE.md` with the project conventions; every subagent reads it
 - A session whose permission mode lets subagents edit files and run `scripts/verify.sh`: the implementer writes to the working tree directly
 
@@ -95,12 +95,6 @@ Each agent sets its model and effort in its frontmatter; `tests/test_frontmatter
 runs the same flow with designer, design-reviewer and planner on Fable 5.2 instead of Opus 5.6, at the same effort. Every other role keeps the model in the table. Only the user can start it; Claude never picks it on its own.
 
 The choice is stored in `docs/orchestraude/<feature-slug>/design-model` and holds for the life of the feature: resuming with either command keeps the design roles on Fable. Delete that file to go back to Opus.
-
-## Environment variables
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `ORCHESTRAUDE_VERIFY_CMD` | `scripts/verify.sh` | Verify gate command |
 
 ## Tests
 
