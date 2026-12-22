@@ -16,6 +16,12 @@ assert_exit 0 $? "clearing an existing report exits 0"
 assert_file_exists "$tasks/01-a.md" "the task definition is kept"
 assert_file_exists "$tasks/01-a.verify.log" "the verify log is kept"
 
+# A task the planner adds after gate 3 has a letter after the number.
+echo '{}' > "$tasks/01a-c.report.json"
+"$CLEAR" "$tasks/01a-c.report.json"
+assert_exit 0 $? "the report of a task with a lettered id is accepted"
+[ ! -e "$tasks/01a-c.report.json" ] && pass || fail "the report of a task with a lettered id is deleted"
+
 # The first launch of a task has no report yet.
 "$CLEAR" "$tasks/01-a.report.json"
 assert_exit 0 $? "a missing report is not an error"
