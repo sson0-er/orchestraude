@@ -73,7 +73,7 @@ Exit 2 means the report is missing or malformed: treat it exactly like a failed 
 
 ### 4.1 Implement
 
-Unless `$T.base.snapshot` exists, record the tree before the implementer starts, so round 1 reviewers see only this task's change: `orchestraude-snapshot --cwd "$PWD" > $T.base.snapshot`. If it already exists, an earlier session started this task: add to the prompt below "An earlier session started this task. Inspect the files in its scope before changing anything."
+Unless `$T.base.snapshot` exists, record the tree before the implementer starts, so round 1 reviewers see only this task's change: `orchestraude-snapshot --cwd "$PWD" --out $T.base.snapshot`. If it already exists, an earlier session started this task: add to the prompt below "An earlier session started this task. Inspect the files in its scope before changing anything."
 
 Launch `orchestraude:implementer` with the Agent tool and keep its agent id: every fix round for this task continues that same agent with SendMessage. Prompt: "slug is $slug, task-id is <task>. Implement the task." The rules are in its agent file; do not repeat them.
 
@@ -108,7 +108,7 @@ Fix the cause within the task's scope, re-run scripts/verify.sh, and rewrite the
 
 Run `orchestraude-round $T.md`. It reads the task's files and prints the round N to work on and what is left of it:
 
-- `round N: new`: record the tree the reviewers are about to see, `orchestraude-snapshot --cwd "$PWD" > $T.round-N.snapshot`, then launch all four reviewers.
+- `round N: new`: record the tree the reviewers are about to see, `orchestraude-snapshot --cwd "$PWD" --out $T.round-N.snapshot`, then launch all four reviewers.
 - `round N: missing <roles>`: an interrupted round. Keep its snapshot and launch only those reviewers.
 - `round N: merge`: reviewed but never merged. Launch nobody; go straight to the merge.
 
