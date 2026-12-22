@@ -24,10 +24,6 @@ chmod +x "$TMP/proj/scripts/verify.sh"
 assert_exit 1 $? "a verify script that exits 3 is reported as 1"
 assert_contains "$(cat "$TMP/exit3.log")" "verify exit: 3" "the script's own exit code is kept in the log"
 
-# override via env
-ORCHESTRAUDE_VERIFY_CMD="$ROOT/tests/fixtures/verify-pass.sh" "$ROOT/bin/orchestraude-verify" --log "$TMP/env.log" --cwd "$TMP"
-assert_exit 0 $? "ORCHESTRAUDE_VERIFY_CMD override works"
-
 # missing script
 mkdir -p "$TMP/empty"
 "$ROOT/bin/orchestraude-verify" --log "$TMP/missing.log" --cwd "$TMP/empty" 2>/dev/null

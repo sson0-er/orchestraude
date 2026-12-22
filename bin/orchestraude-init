@@ -49,9 +49,8 @@ fi
 # A project with no verify script, typically a new repository, could not
 # start: there is nothing to write one from before the design has chosen the
 # tools. The placeholder fails on purpose, so the verify gate stays closed
-# until the first planned task replaces it with the real checks. A project
-# that names its own command through ORCHESTRAUDE_VERIFY_CMD is left alone.
-if [ -z "${ORCHESTRAUDE_VERIFY_CMD:-}" ] && [ ! -e "$cwd/scripts/verify.sh" ]; then
+# until the first planned task replaces it with the real checks.
+if [ ! -e "$cwd/scripts/verify.sh" ]; then
   mkdir -p "$cwd/scripts"
   cp "$ROOT/templates/verify.sh" "$cwd/scripts/verify.sh"
   chmod +x "$cwd/scripts/verify.sh"

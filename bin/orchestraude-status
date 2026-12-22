@@ -83,7 +83,6 @@ fi
 # orchestraude-init writes a failing placeholder when the project has no
 # verify script. It is reported on every call, not once at creation, so the
 # orchestrator can tell the user in whichever session it notices.
-if [ -z "${ORCHESTRAUDE_VERIFY_CMD:-}" ] \
-  && sed -n 2p "$cwd/scripts/verify.sh" 2>/dev/null | grep -q 'orchestraude placeholder'; then
+if sed -n 2p "$cwd/scripts/verify.sh" 2>/dev/null | grep -q 'orchestraude placeholder'; then
   echo "verify: placeholder"
 fi

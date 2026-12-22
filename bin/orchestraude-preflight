@@ -24,10 +24,9 @@ command -v jq >/dev/null 2>&1 || miss "jq (validates and merges reports and find
   || miss "a git repository (review rounds diff snapshots of the working tree)"
 # No scripts/verify.sh at all is fine: orchestraude-init writes a failing
 # placeholder that the first planned task replaces. A script that exists but
-# cannot run, or a command the project named itself, is a mistake to fix.
-cmd="${ORCHESTRAUDE_VERIFY_CMD:-scripts/verify.sh}"
-if [ -e "$cmd" ] || [ -n "${ORCHESTRAUDE_VERIFY_CMD:-}" ]; then
-  [ -x "$cmd" ] || miss "an executable verify script: $cmd"
+# cannot run is a mistake to fix.
+if [ -e scripts/verify.sh ] && [ ! -x scripts/verify.sh ]; then
+  miss "an executable verify script: scripts/verify.sh"
 fi
 
 [ "$missing" -eq 0 ] && echo "preflight ok"
