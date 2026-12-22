@@ -70,6 +70,9 @@ case "$cmd" in
     case "$count" in
       ""|*[!0-9]*) echo "no numeric attempts in the frontmatter: $file" >&2; exit 2 ;;
     esac
+    # Base 10 whatever the padding: arithmetic reads a leading 0 as octal, and
+    # an error there (08) skips to the write below, emptying the task file.
+    count=$((10#$count))
     if [ "$count" -ge "$LIMIT" ] && [ "$force" -eq 0 ]; then
       echo "attempts: $count (limit $LIMIT reached, nothing changed)"
       exit 1
