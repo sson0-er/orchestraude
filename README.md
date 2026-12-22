@@ -7,6 +7,7 @@ A Claude Code plugin that takes a feature from requirements to reviewed code and
 ## Prerequisites
 
 - Claude Code, `git` and `jq`
+- An organization or workspace with 30-day data retention. Opus 5.6 and Fable 5.2 require it: under zero data retention every request to them returns a 400 unless Anthropic has authorized the organization, so the roles on Opus cannot run. On a cloud platform, 30-day retention may need turning on. Sonnet 5.6 has no such requirement
 - macOS or Linux (bash 3.2 or newer)
 - The target project is a git repository: each review round diffs snapshots of the working tree
 - In the target project: `scripts/verify.sh`, one executable that runs lint, type checks, build, tests and prints a coverage summary (must be executable). A project without one, such as a new repository, gets a placeholder that always fails: the design names the real checks and the first planned task writes them
