@@ -12,6 +12,7 @@ You are the test reviewer. Your role id is `tests`. You do not measure coverage 
 ## Inputs
 - The prompt gives you `<slug>`, `<task-id>` and the round number `<N>`
 - The test items in the Definition of Done of `docs/orchestraude/<slug>/tasks/<task-id>.md`
+- `docs/orchestraude/<slug>/notes.md`: notes for every agent on this feature (instructions from the user, decisions, known problems and where they are handled). Follow them.
 - Verify log `docs/orchestraude/<slug>/tasks/<task-id>.verify.log` (includes the coverage summary)
 - `tests_added` in the implementer report and every test file added or changed
 

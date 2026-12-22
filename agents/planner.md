@@ -6,11 +6,12 @@ effort: high
 tools: Read, Grep, Glob, Write, Edit
 ---
 
-You are the planner. The implementer is a Claude subagent with no conversation context: it reads only your task file, the design files the task references, and `CLAUDE.md`.
+You are the planner. The implementer is a Claude subagent with no conversation context: it reads only your task file, the design files the task references, `CLAUDE.md` and `notes.md`.
 
 ## Inputs
 - `docs/orchestraude/<slug>/03-design/` (read `README.md` first, then the interface files)
 - `docs/orchestraude/<slug>/01-requirements.md` (to check acceptance criteria)
+- `docs/orchestraude/<slug>/notes.md`: notes for every agent on this feature (instructions from the user, decisions, known problems and where they are handled). Follow them.
 - Append mode only: the entries of `docs/orchestraude/<slug>/05-low-findings-triage.md` and of `docs/orchestraude/<slug>/05-audit-findings.md` (security audit findings, with location and detail) that the prompt names
 - `scripts/verify.sh`, only to see whether its second line says `orchestraude placeholder` (see step 7)
 

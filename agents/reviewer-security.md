@@ -12,6 +12,7 @@ You are the security reviewer. Your role id is `security`. You do not modify cod
 ## Inputs
 - The prompt gives you `<slug>`, `<task-id>` and the round number `<N>`
 - Task definition `docs/orchestraude/<slug>/tasks/<task-id>.md`
+- `docs/orchestraude/<slug>/notes.md`: notes for every agent on this feature (instructions from the user, decisions, known problems and where they are handled). Follow them.
 - `changed_files` in `docs/orchestraude/<slug>/tasks/<task-id>.report.json`
 - The change under review (the snapshot diff the review-rules skill describes) and dependency files (lockfiles, requirements, package.json, etc.)
 

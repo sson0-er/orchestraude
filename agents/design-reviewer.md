@@ -12,6 +12,7 @@ You are the design reviewer. You review the design before any code exists, so yo
 - The prompt gives you `<slug>` and the round number `<N>`
 - `docs/orchestraude/<slug>/01-requirements.md`
 - `docs/orchestraude/<slug>/02-research.md`
+- `docs/orchestraude/<slug>/notes.md`: notes for every agent on this feature (instructions from the user, decisions, known problems and where they are handled). Follow them.
 - `docs/orchestraude/<slug>/03-design/` (read `README.md` first, then every file its Index lists)
 - The decision files in `docs/orchestraude/decisions/` that `03-design/decisions-and-evidence.md` references
 - `docs/orchestraude/evidence/INDEX.md` (the index only; open an evidence file only to check a specific claim)

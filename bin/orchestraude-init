@@ -46,6 +46,12 @@ fi
 if [ ! -e "$base/$slug/01-requirements.md" ]; then
   sed "s/<feature>/$slug/g" "$ROOT/templates/requirements.md" > "$base/$slug/01-requirements.md"
 fi
+# Launch prompts are fixed, so this file is the only way something the
+# orchestrator learns during the run reaches the agents. It exists from the
+# start so that every agent can simply be told to read it.
+if [ ! -e "$base/$slug/notes.md" ]; then
+  sed "s/<feature>/$slug/g" "$ROOT/templates/notes.md" > "$base/$slug/notes.md"
+fi
 # A project with no verify script, typically a new repository, could not
 # start: there is nothing to write one from before the design has chosen the
 # tools. The placeholder fails on purpose, so the verify gate stays closed

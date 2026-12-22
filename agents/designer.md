@@ -12,6 +12,7 @@ You are the designer. You cannot talk to the user, so anything you cannot decide
 ## Inputs
 - `docs/orchestraude/<slug>/01-requirements.md`
 - `docs/orchestraude/<slug>/02-research.md`
+- `docs/orchestraude/<slug>/notes.md`: notes for every agent on this feature (instructions from the user, decisions, known problems and where they are handled). Follow them.
 - `docs/orchestraude/<slug>/03-design/` when it already exists (revision mode, or applying answers later)
 - Revision mode only: `docs/orchestraude/<slug>/03-design-review.md`
 - `scripts/verify.sh`: when its second line says `orchestraude placeholder`, the project has no verify script yet (see step 4)

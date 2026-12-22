@@ -72,6 +72,14 @@ for f in templates/requirements.md skills/define-requirements/SKILL.md skills/or
   grep -q 'Documentation language' "$ROOT/$f" && pass || fail "$f names the Documentation language line"
 done
 
+# Launch prompts are fixed, so what the orchestrator learns during a run
+# (an instruction from the user, a decision) reaches the children only through
+# the feature's notes file. An agent that does not read it works without them.
+for f in "$ROOT"/agents/*.md; do
+  grep -qF 'docs/orchestraude/<slug>/notes.md' "$f" && pass || fail "$(basename "$f") does not read the feature's notes"
+done
+grep -qF 'docs/orchestraude/$slug/notes.md' "$ROOT/skills/orchestrate/SKILL.md" && pass || fail "the orchestrate skill does not say where notes for the children go"
+
 # scripts/verify.sh is the one verify command: the prompts, the task template
 # and the placeholder all name it. An override read from the environment
 # would make the gate run a command that none of them know.

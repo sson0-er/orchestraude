@@ -48,6 +48,8 @@ Running the same command again resumes an interrupted feature, also from a new s
 
 Each task is implemented by one `implementer` subagent, and every fix round continues that same agent, so it fixes with the context of its own implementation. The orchestrator does not read the deliverables. It decides the next step from exit codes, the counts line of each findings file and the subagents' short final messages, so a long feature does not fill your session's context.
 
+A subagent does not see your conversation with the orchestrator: it starts from its task and the feature's files. What it must also know (an instruction you gave during the run, a decision, a known problem and where it is handled) the orchestrator writes into `docs/orchestraude/<feature-slug>/notes.md`, one line per note, and every subagent reads that file before it starts. You can add lines to it yourself.
+
 ## Layout
 
 | Path | Role |
