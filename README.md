@@ -58,6 +58,7 @@ Each task is implemented by one `implementer` subagent, and every fix round cont
 | `bin/orchestraude-report-check` | Validates an implementer report against the schema and prints its status |
 | `bin/orchestraude-report-clear` | Deletes a task's old implementer report before the implementer runs again, so a run that writes none is caught; a command instead of `rm` so sessions that ask before every `rm` are not interrupted |
 | `bin/orchestraude-task` | Keeps a task file's bookkeeping: marks the task done, or counts a fix attempt (five before the user decides) and logs it under History |
+| `bin/orchestraude-round` | Prints which review round of a task is next and what is left of it (a new round, reviewers that have not written yet, or a reviewed round that was never merged), so a resumed task neither repeats a round nor skips one |
 | `bin/orchestraude-findings-merge` | Merges review findings and applies a severity threshold |
 | `bin/orchestraude-findings-triage` | Merges leftover low findings across all tasks of a feature, deterministically, before the triage agent classifies them; items that different reviewers reported at the same place are linked, not merged, so none is dropped |
 | `bin/orchestraude-init` | Creates the `docs/orchestraude/` layout, and a failing placeholder `scripts/verify.sh` when the project has no verify script |
