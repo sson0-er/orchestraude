@@ -86,6 +86,15 @@ echo "guide" > "$TMP/repo/docs/guide.md"
 a2="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo")"
 assert_eq "docs/guide.md" "$(git -C "$TMP/repo" diff --name-only "$a1" "$a2")" "docs/orchestraude is left out of the snapshot diff, other docs are kept"
 
+# A project on its first feature may have no commit yet, so there is no HEAD
+# to start the snapshot from.
+mkdir -p "$TMP/fresh"
+git -C "$TMP/fresh" init -q
+echo "first" > "$TMP/fresh/first.txt"
+sha_fresh="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/fresh")"
+assert_exit 0 $? "a repository without commits can be snapshotted"
+assert_eq "first.txt" "$(git -C "$TMP/fresh" ls-tree -r --name-only "$sha_fresh")" "its snapshot holds the working tree"
+
 # Non-git directory exits 3. $TMP itself lives under this project's own
 # repo (tests/.tmp/...), so use a directory outside any repo instead.
 notgit="$(mktemp -d "${TMPDIR:-/tmp}/orchestraude-snapshot-notgit.XXXXXX")"

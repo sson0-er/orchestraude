@@ -89,6 +89,7 @@ snapshot 1
 new_task 09-a
 echo "not a round" > "$T.round-final.snapshot"
 assert_eq "round 1: new" "$(round)" "another task's snapshot and a non-numeric name are ignored"
+assert_eq "" "$(round 2>&1 >/dev/null)" "a name that is not a round is skipped without an error"
 
 # The history also holds what the implementer wrote about its fix, and that is
 # free text. Here it names round 2 at the start of a line before round 2 was
