@@ -11,16 +11,19 @@ assert_file_exists "$TMP/docs/orchestraude/evidence/INDEX.md" "evidence index"
 assert_file_exists "$TMP/docs/orchestraude/decisions" "decisions dir"
 assert_contains "$(cat "$TMP/docs/orchestraude/review-policy.md" 2>/dev/null)" "## Accepted low findings" "review policy from template"
 assert_contains "$(cat "$TMP/docs/orchestraude/user-login/01-requirements.md")" "# Requirements: user-login" "slug substituted"
+assert_contains "$(cat "$TMP/docs/orchestraude/.gitignore" 2>/dev/null)" "*.snapshot" "ignore rules from template"
 # Every agent reads the feature's notes, so the file exists from the start.
 assert_contains "$(cat "$TMP/docs/orchestraude/user-login/notes.md" 2>/dev/null)" "# Notes: user-login" "notes file from template, slug substituted"
 
 # idempotent: existing content untouched
 echo "edited" > "$TMP/docs/orchestraude/user-login/01-requirements.md"
 echo "policy edited" > "$TMP/docs/orchestraude/review-policy.md"
+echo "*.json" > "$TMP/docs/orchestraude/.gitignore"
 echo "- a note" >> "$TMP/docs/orchestraude/user-login/notes.md"
 "$ROOT/scripts/orchestraude-init" user-login --cwd "$TMP" >/dev/null
 assert_eq "edited" "$(cat "$TMP/docs/orchestraude/user-login/01-requirements.md")" "does not overwrite"
 assert_eq "policy edited" "$(cat "$TMP/docs/orchestraude/review-policy.md")" "does not overwrite the review policy"
+assert_eq "*.json" "$(cat "$TMP/docs/orchestraude/.gitignore")" "does not overwrite the ignore rules"
 assert_eq "- a note" "$(tail -n 1 "$TMP/docs/orchestraude/user-login/notes.md")" "keeps the notes already written"
 
 # A project without a verify script, typically a new repository, gets a

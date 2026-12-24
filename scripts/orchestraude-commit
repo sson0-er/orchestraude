@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Commits one finished step of a feature to the current branch. Run from the
+# project root:
+#
+#   gate SLUG N MESSAGE [PATH...]  the feature's files after gate N. PATHs are
+#                                  committed too (CLAUDE.md, when the flow
+#                                  changed it)
+#   task TASK.md MESSAGE           marks the task done, and commits what changed
+#                                  since <task>.base.snapshot plus the
+#                                  feature's files
+#   finish SLUG MESSAGE            records "done" in gates.md, and commits what
+#                                  changed since 05-docs.base.snapshot plus the
+#                                  feature's files
+#
+# "The feature's files" are docs/orchestraude/<slug> and what all features
+# share next to it. Files the user had changed before the step and that the
+# step left alone are not committed, and what the user has staged stays
+# staged: the commit is built in a private index that starts from HEAD.
+#
+# The project's own commit hooks run. When git or a hook refuses the commit,
+# "task" and "finish" take their record back, so the step is still open and a
+# resumed feature comes here again instead of leaving the change uncommitted.
+#
+# Exit 0 committed, or nothing to commit; 1 not committed; 2 usage.
+set -eu -o pipefail
+
+usage() {
+  echo "Usage: orchestraude-commit gate SLUG N MESSAGE [PATH...]" >&2
+  echo "       orchestraude-commit task TASK.md MESSAGE" >&2
+  echo "       orchestraude-commit finish SLUG MESSAGE" >&2
+  exit 2
+}
+refuse() { echo "not committed: $1" >&2; exit 1; }
+
+here="$(cd "$(dirname "$0")" && pwd)"
+cmd="${1:-}"
+base="" record=""
+case "$cmd" in
+  gate)
+    [ $# -ge 4 ] || usage
+    slug="$2" step="gate-$3" message="$4"
+    case "$3" in [1-4]) ;; *) usage ;; esac
+    shift 4
+    for p in ${1+"$@"}; do
+      [ -e "$p" ] || { echo "no such file: $p" >&2; exit 2; }
+    done
+    ;;
+  task)
+    [ $# -eq 3 ] || usage
+    record="$2" message="$3"
+    case "$record" in docs/orchestraude/*/tasks/*.md) ;; *) usage ;; esac
+    slug="${record#docs/orchestraude/}"; slug="${slug%%/*}"
+    step="$(basename "$record" .md)"
+    base="${record%.md}.base.snapshot"
+    shift 3
+    ;;
+  finish)
+    [ $# -eq 3 ] || usage
+    slug="$2" step="finish" message="$3"
+    record="docs/orchestraude/$slug/gates.md"
+    base="docs/orchestraude/$slug/05-docs.base.snapshot"
+    shift 3
+    ;;
+  *) usage ;;
+esac
+[ -n "$message" ] || usage
+case "$slug" in ""|*/*|.*) usage ;; esac
+feature="docs/orchestraude/$slug"
+[ -d "$feature" ] || { echo "no such feature here: $feature" >&2; exit 2; }
+[ -z "$record" ] || [ -f "$record" ] || { echo "file not found: $record" >&2; exit 2; }
+
+top="$(git rev-parse --show-toplevel)" || refuse "not a git repository"
+# A commit made now would become part of the operation the user has open.
+for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
+  [ ! -e "$(git rev-parse --git-path "$f")" ] || refuse "a merge, rebase, cherry-pick or revert is in progress"
+done
+
+if [ -n "$base" ]; then
+  before="$(cat "$base" 2>/dev/null)" || refuse "$base is missing, so what this step changed is not known"
+  git cat-file -e "$before^{commit}" 2>/dev/null || refuse "the snapshot in $base no longer exists, so what this step changed is not known"
+  after="$("$BASH" "$here/orchestraude-snapshot")" || refuse "the working tree cannot be read"
+fi
+
+tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/orchestraude-commit.XXXXXX")"
+recorded=0
+cleanup() {
+  # Written back with cat so the file keeps its mode and owner.
+  [ "$recorded" -eq 0 ] || cat "$tmp_dir/record" > "$record"
+  rm -rf "$tmp_dir"
+}
+trap cleanup EXIT
+
+if [ -n "$record" ]; then
+  cp "$record" "$tmp_dir/record"
+  recorded=1
+  case "$cmd" in
+    task) "$BASH" "$here/orchestraude-task" done "$record" ;;
+    finish) grep -q '^- done ' "$record" || echo "- done $(date +%F)" >> "$record" ;;
+  esac
+fi
+
+index="$tmp_dir/index"
+head="$(git rev-parse --verify -q HEAD)" || head=""
+[ -z "$head" ] || GIT_INDEX_FILE="$index" git read-tree "$head"
+
+# What the step changed, taken from the two snapshots: exactly the change the
+# reviewers' diffs start from, deletions included.
+if [ -n "$base" ]; then
+  git diff-tree -r -z --no-renames "$before" "$after" |
+    while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
+      # meta is ":<old mode> <new mode> <old id> <new id> <status>"
+      set -- $meta
+      printf '%s %s\t%s\0' "$2" "$4" "$path"
+    done |
+    (cd "$top" && GIT_INDEX_FILE="$index" git update-index --replace -z --index-info)
+fi
+
+# The feature's files. ls-files leaves out what the project ignores and, unlike
+# git add, does not fail on it or on a path that is not there.
+shared=docs/orchestraude
+GIT_INDEX_FILE="$index" git --literal-pathspecs ls-files -z --full-name --cached --others --exclude-standard -- \
+  "$feature" "$shared/.gitignore" "$shared/evidence" "$shared/decisions" "$shared/review-policy.md" ${1+"$@"} > "$tmp_dir/files"
+(cd "$top" && GIT_INDEX_FILE="$index" git update-index --add --remove --replace -z --stdin) < "$tmp_dir/files"
+
+if [ -n "$head" ]; then old_tree="$(git rev-parse "$head^{tree}")"; else old_tree="$(git hash-object -t tree /dev/null)"; fi
+if [ "$(GIT_INDEX_FILE="$index" git write-tree)" = "$old_tree" ]; then
+  recorded=0
+  echo "nothing to commit"
+  exit 0
+fi
+
+# The trailer says which step a commit belongs to, whatever the project's
+# convention makes of the message.
+printf '%s\n' "$message" | git interpret-trailers --trailer "Orchestraude-Step: $slug/$step" > "$tmp_dir/message"
+GIT_INDEX_FILE="$index" git commit -q -F "$tmp_dir/message" >&2 || refuse "git or a commit hook refused it, see above"
+recorded=0
+
+# The user's own index still holds the old state of the committed files.
+(cd "$top" && git diff-tree -r -z --root --no-commit-id --name-only HEAD | xargs -0 git --literal-pathspecs reset -q HEAD --) \
+  || echo "committed, but the staging area could not be refreshed: run git reset" >&2
+git log -1 --format='committed %h %s'

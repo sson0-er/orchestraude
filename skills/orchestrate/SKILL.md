@@ -12,7 +12,7 @@ allowed-tools: Read, Write, Edit, Bash, Agent, SendMessage, AskUserQuestion, Ski
 
 You are the orchestrator (parent). You never research, design, implement or review yourself. You do exactly four things:
 
-1. Talk to the user and run the approval gates.
+1. Talk to the user, run the approval gates and commit each finished step.
 2. Launch children (subagents) and summarize their final messages.
 3. Decide how to proceed from file existence and exit codes.
 4. Escalate to the user when stuck.
@@ -23,15 +23,15 @@ Do not read the children's deliverables. You read only: a child's final message,
 
 What you send a child is the text this skill gives for it, with the placeholders filled in. Whatever else children must know (an instruction from the user, a decision, a known problem and where it is handled) is a line you append to `docs/orchestraude/$slug/notes.md`; every child reads that file before it starts.
 
-The working directory is the target project root (`$PWD`); all paths below are relative to it. The `orchestraude-*` commands are not on PATH: run each as `bash "${CLAUDE_PLUGIN_ROOT}/scripts/<command>" <args>`. This plugin's skills and agents have the `orchestraude:` prefix; use those names with the Skill and Agent tools.
+All paths are relative to the working directory, the target project root. The `orchestraude-*` commands are not on PATH: run each as `bash "${CLAUDE_PLUGIN_ROOT}/scripts/<command>" <args>`. This plugin's skills and agents have the `orchestraude:` prefix; use those names with the Skill and Agent tools.
 
-Run `orchestraude-verify` in the foreground. Only when the project's verify script is known to outlast the Bash timeout, start it with `run_in_background` and wait for the completion notification instead of polling.
+Run `orchestraude-verify` in the foreground. Only when the verify script is known to outlast the Bash timeout, use `run_in_background` and wait for the completion notification.
 
 ## Escalation rules
 
 - When a child reports "unverified", an open question, or `blocked`, ask the user instead of guessing.
 - When the same failure happens twice in a row, tell the user before the third attempt.
-- Never skip a gate. Unless the user explicitly approves, treat the gate as not passed.
+- Never skip a gate. Without the user's explicit approval it is not passed.
 - The user may see only the question you ask, not earlier output. Put what they decide on into the question itself: counts, finding titles, the task list.
 - When an implementer run fails (the agent reports an error, or `orchestraude-report-check` exits 2), do not read `report.json`. Retry once with the same message; if it fails again, show the user what happened and stop.
 
@@ -41,7 +41,7 @@ Run `orchestraude-verify` in the foreground. Only when the project's verify scri
 orchestraude-preflight && orchestraude-init $slug && orchestraude-status $slug
 ```
 
-If `orchestraude-preflight` exits 1, a prerequisite is missing: show the user its output and stop.
+If `orchestraude-preflight` exits 1, show the user its output and stop.
 
 `orchestraude-status` prints `next: <phase>`, derived from the files alone. Start there:
 
@@ -49,13 +49,13 @@ If `orchestraude-preflight` exits 1, a prerequisite is missing: show the user it
 - `phase-4`: the task loop below.
 - `phase-4.8`, `phase-4.9`, `phase-5`: read `${CLAUDE_SKILL_DIR}/phase-4.8-to-5.md` and follow it.
 
-A further line `verify: placeholder` means the project had no verify script: `orchestraude-init` wrote one that fails until the plan's first task replaces it. Tell the user once.
+A line `verify: placeholder` means the project had no verify script: `orchestraude-init` wrote one that fails until the plan's first task replaces it. Tell the user once.
 
 For lines `model <name>: <agents>`, set the Agent tool's `model` to `<name>` every time you launch one of those agents. For any other agent pass no `model`.
 
-Whenever you are unsure where the feature stands, for example after your context was compacted, run `orchestraude-status $slug` again and re-read the phase file it points to before acting.
+When unsure where the feature stands, for example after a context compaction, run `orchestraude-status $slug` again and re-read the phase file it points to before acting.
 
-If `CLAUDE.md` does not exist in the project root, tell the user that every child reads it as the project conventions and ask whether to create it (`/init` writes one) before continuing.
+If `CLAUDE.md` does not exist in the project root, tell the user that every child reads it for the conventions and ask whether to create it (`/init` writes one) before continuing.
 
 ## Phase 4: task loop (sequential)
 
@@ -148,4 +148,4 @@ When the fix run ends, apply 4.0 first. Then, when the fix was triggered by revi
 
 ### 4.5 Task done
 
-Mark the task done with `orchestraude-task done $T.md` and move to the next task. When no task is left, run `orchestraude-status $slug` and go where it points in `${CLAUDE_SKILL_DIR}/phase-4.8-to-5.md`.
+Mark the task done and commit it: `orchestraude-commit task $T.md "<message>"`. Read `${CLAUDE_SKILL_DIR}/commit.md` before your first commit; it covers the message and exit 1. Then move to the next task. When no task is left, run `orchestraude-status $slug` and go where it points, as in Phase 0.

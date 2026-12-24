@@ -86,6 +86,16 @@ echo "guide" > "$TMP/repo/docs/guide.md"
 a2="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo")"
 assert_eq "docs/guide.md" "$(git -C "$TMP/repo" diff --name-only "$a1" "$a2")" "docs/orchestraude is left out of the snapshot diff, other docs are kept"
 
+# A project may ignore docs/orchestraude to keep it out of its history.
+mkdir -p "$TMP/ignoring/docs/orchestraude/feat"
+git -C "$TMP/ignoring" init -q
+echo "docs/orchestraude" > "$TMP/ignoring/.gitignore"
+echo "note" > "$TMP/ignoring/docs/orchestraude/feat/notes.md"
+echo "code" > "$TMP/ignoring/code.txt"
+sha_ign="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/ignoring" 2>/dev/null)"
+assert_exit 0 $? "a project that ignores docs/orchestraude can be snapshotted"
+assert_eq "$(printf '.gitignore\ncode.txt')" "$(git -C "$TMP/ignoring" ls-tree -r --name-only "$sha_ign")" "its snapshot holds everything else"
+
 # A project on its first feature may have no commit yet, so there is no HEAD
 # to start the snapshot from.
 mkdir -p "$TMP/fresh"

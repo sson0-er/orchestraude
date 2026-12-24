@@ -2,11 +2,13 @@
 
 Part of the orchestrate skill; its role and escalation rules apply. `$slug` is the feature slug given to that skill. Start at the step `orchestraude-status` named.
 
+Each gate ends with a commit. `commit.md`, next to this file, says what the message is and what to do on exit 1; read it before the first one.
+
 Models: when `orchestraude-status $slug` also prints lines of the form `model <name>: <agents>`, set the Agent tool's `model` to `<name>` every time you launch one of those agents. For an agent on no such line pass no `model`: its definition decides.
 
 ## Phase 1: requirements → gate 1
 
-Invoke the `orchestraude:define-requirements` skill with `$slug`. Do not continue until it reports "gate 1 passed".
+Invoke the `orchestraude:define-requirements` skill with `$slug`. Do not continue until it reports "gate 1 passed". Then commit: `orchestraude-commit gate $slug 1 "<message>"`.
 
 ## Phase 2: research, design, design review → gate 2
 
@@ -26,15 +28,16 @@ Invoke the `orchestraude:define-requirements` skill with `$slug`. Do not continu
 
    When the counts line shows one or more lows, list their titles (`grep '^- \[' docs/orchestraude/$slug/03-design-review.md`) and offer a second choice next to approval: have the designer fix the lows first. A low left in the design is copied into the plan and the code, and comes back there as review findings and follow-up tasks. On that choice launch `orchestraude:designer`. Prompt: "slug is $slug. Revise 03-design/ to address the low findings in 03-design-review.md and append your response to 03-design-review.history.md." When it returns, repeat step 3 (it may have raised a question), then ask for approval again, saying that the lows were revised and not reviewed again. Offer this choice once.
 
-   On approval, record it:
+   On approval, record and commit it:
 
    ```
    echo "- gate 2 approved $(date +%F)" >> docs/orchestraude/$slug/gates.md
+   orchestraude-commit gate $slug 2 "<message>"
    ```
 
 ## Phase 3: implementation plan → gate 3
 
 1. Launch `orchestraude:planner`. Prompt: "slug is $slug. Write 04-plan.md and tasks/*.md."
-2. Show the user the task table from `04-plan.md` and ask for approval. This is gate 3. Do not continue without it. On approval, record it: `echo "- gate 3 approved $(date +%F)" >> docs/orchestraude/$slug/gates.md`.
+2. Show the user the task table from `04-plan.md` and ask for approval. This is gate 3. Do not continue without it. On approval, record it: `echo "- gate 3 approved $(date +%F)" >> docs/orchestraude/$slug/gates.md`. Then commit: `orchestraude-commit gate $slug 3 "<message>"`.
 
 After gate 3 is recorded, continue with Phase 4, the task loop in the orchestrate skill.

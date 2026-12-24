@@ -1,0 +1,4 @@
+# Working files of the orchestraude task loop. A snapshot names a git object
+# that exists only in this clone, and a verify log is the output of the last run.
+*.snapshot
+*.verify.log

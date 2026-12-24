@@ -43,6 +43,11 @@ fi
 if [ ! -e "$base/review-policy.md" ]; then
   cp "$ROOT/templates/review-policy.md" "$base/review-policy.md"
 fi
+# orchestraude-commit commits this directory at every gate and task. Only a
+# new file: the project may have its own rules for what it keeps.
+if [ ! -e "$base/.gitignore" ]; then
+  cp "$ROOT/templates/gitignore" "$base/.gitignore"
+fi
 if [ ! -e "$base/$slug/01-requirements.md" ]; then
   sed "s/<feature>/$slug/g" "$ROOT/templates/requirements.md" > "$base/$slug/01-requirements.md"
 fi
