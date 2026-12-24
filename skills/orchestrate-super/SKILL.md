@@ -12,7 +12,7 @@ disable-model-invocation: true
 Record the choice for this feature. It is kept in a file so every launch of an agent uses it, also after a resume or a context compaction:
 
 ```
-orchestraude-preflight && orchestraude-init $slug && echo super > docs/orchestraude/$slug/variant
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/orchestraude-preflight" && bash "${CLAUDE_PLUGIN_ROOT}/scripts/orchestraude-init" $slug && echo super > docs/orchestraude/$slug/variant
 ```
 
 If the command fails, show the user the error and stop.

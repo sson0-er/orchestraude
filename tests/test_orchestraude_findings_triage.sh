@@ -28,7 +28,7 @@ cat > "$TMP/tasks/03-c.findings.tests.json" <<'EOF'
 ]}
 EOF
 
-line="$("$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/tasks" --out "$TMP/out.md")"
+line="$("$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/tasks" --out "$TMP/out.md")"
 assert_exit 0 $? "triage exits 0"
 assert_eq "raw: 4 merged: 3" "$line" "stdout summary line"
 
@@ -54,7 +54,7 @@ assert_eq "1" "$b_id_count" "B item id appears exactly once"
 
 # Empty tasks dir: no findings files at all.
 mkdir -p "$TMP/empty"
-line2="$("$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/empty" --out "$TMP/out2.md")"
+line2="$("$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/empty" --out "$TMP/out2.md")"
 assert_exit 0 $? "empty dir exits 0"
 assert_eq "raw: 0 merged: 0" "$line2" "empty dir stdout summary"
 out2="$(cat "$TMP/out2.md")"
@@ -64,20 +64,20 @@ assert_contains "$out2" "No low findings." "empty dir body"
 # Invalid findings JSON exits 2 and does not write the output file.
 mkdir -p "$TMP/bad"
 echo 'not json' > "$TMP/bad/01-x.findings.quality.json"
-"$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/bad" --out "$TMP/out3.md" 2>/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/bad" --out "$TMP/out3.md" 2>/dev/null
 assert_exit 2 $? "invalid findings json exits 2"
 [ ! -e "$TMP/out3.md" ] && pass "output file not written on error" || fail "output file should not exist after error"
 
 # Missing --out is a usage error.
-"$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/tasks" 2>/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/tasks" 2>/dev/null
 assert_exit 2 $? "missing --out exits 2"
 
 # Missing --tasks-dir is a usage error.
-"$ROOT/bin/orchestraude-findings-triage" --out "$TMP/out4.md" 2>/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --out "$TMP/out4.md" 2>/dev/null
 assert_exit 2 $? "missing --tasks-dir exits 2"
 
 # Nonexistent tasks dir exits 2.
-"$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/does-not-exist" --out "$TMP/out5.md" 2>/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/does-not-exist" --out "$TMP/out5.md" 2>/dev/null
 assert_exit 2 $? "nonexistent tasks dir exits 2"
 
 # First non-empty detail wins: the first occurrence has an empty detail,
@@ -93,7 +93,7 @@ cat > "$TMP/detail/02-b.findings.quality.json" <<'EOF'
  {"severity":"low","title":"Sparse helper","location":"b","detail":"here is the real detail","evidence":""}
 ]}
 EOF
-"$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/detail" --out "$TMP/detail-out.md" >/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/detail" --out "$TMP/detail-out.md" >/dev/null
 detail_out="$(cat "$TMP/detail-out.md")"
 assert_contains "$detail_out" "here is the real detail" "first non-empty detail is used"
 
@@ -104,7 +104,7 @@ for i in 1 2 3 4 5 6 7; do
 {"summary":"s","findings":[{"severity":"low","title":"Many locations","location":"loc$i.go:1","detail":"d","evidence":""}]}
 EOF
 done
-"$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/locs" --out "$TMP/locs-out.md" >/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/locs" --out "$TMP/locs-out.md" >/dev/null
 locs_out="$(cat "$TMP/locs-out.md")"
 assert_contains "$locs_out" "(+2 more)" "extra locations counted"
 loc_line="$(printf '%s\n' "$locs_out" | grep 'Many locations')"
@@ -119,7 +119,7 @@ cat > "$TMP/nulltitle/01-a.findings.quality.json" <<'EOF'
  {"severity":"low","title":null,"location":"a","detail":"d","evidence":""}
 ]}
 EOF
-"$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/nulltitle" --out "$TMP/nulltitle-out.md" >/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/nulltitle" --out "$TMP/nulltitle-out.md" >/dev/null
 assert_exit 0 $? "null title exits 0"
 nulltitle_out="$(cat "$TMP/nulltitle-out.md")"
 case "$nulltitle_out" in
@@ -135,7 +135,7 @@ cat > "$TMP/perf/01-a.findings.perf.json" <<'EOF'
  {"severity":"low","title":"Slow query","location":"a","detail":"d","evidence":""}
 ]}
 EOF
-"$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/perf" --out "$TMP/perf-out.md" >/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/perf" --out "$TMP/perf-out.md" >/dev/null
 perf_out="$(cat "$TMP/perf-out.md")"
 assert_contains "$perf_out" "perf 1" "unknown role counted in header"
 assert_contains "$perf_out" "### perf" "unknown role gets its own section"
@@ -144,7 +144,7 @@ assert_contains "$perf_out" "### perf" "unknown role gets its own section"
 mkdir -p "$TMP/newline"
 printf '{"summary":"q","findings":[{"severity":"low","title":"Multi\\nline title","location":"a","detail":"d","evidence":""}]}' \
   > "$TMP/newline/01-a.findings.quality.json"
-"$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/newline" --out "$TMP/newline-out.md" >/dev/null
+"$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/newline" --out "$TMP/newline-out.md" >/dev/null
 assert_contains "$(cat "$TMP/newline-out.md")" "Multi line title" "embedded newline collapsed to one line"
 newline_lines="$(grep -c '^- L' "$TMP/newline-out.md")"
 assert_eq "1" "$newline_lines" "exactly one item line for the newline-title finding"
@@ -164,7 +164,7 @@ cat > "$TMP/rounds/01-a.round-2.findings.quality.json" <<'EOF'
  {"severity":"low","title":"Repeated low","location":"a.go:3","detail":"d","evidence":""}
 ]}
 EOF
-line_r="$("$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/rounds" --out "$TMP/rounds-out.md")"
+line_r="$("$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/rounds" --out "$TMP/rounds-out.md")"
 assert_eq "raw: 2 merged: 2" "$line_r" "a low repeated across rounds of one task counts once"
 rounds_out="$(cat "$TMP/rounds-out.md")"
 assert_contains "$rounds_out" "Only in round one (1 occurrences; tasks: 01-a)" "round-1 low is kept and its task id has no round suffix"
@@ -198,7 +198,7 @@ cat > "$TMP/same/02-b.round-1.findings.spec.json" <<'EOF'
  {"severity":"low","title":"Other task same string","location":"src/a.go:10","detail":"d","evidence":""}
 ]}
 EOF
-line_s="$("$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/same" --out "$TMP/same-out.md")"
+line_s="$("$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/same" --out "$TMP/same-out.md")"
 assert_eq "raw: 7 merged: 7" "$line_s" "linking same-place items removes none of them"
 assert_eq "7" "$(grep -c '^- L' "$TMP/same-out.md")" "every item still has its own line"
 item() { grep -- "] $1 (" "$TMP/same-out.md"; }
@@ -221,7 +221,7 @@ cat > "$TMP/audit/audit-auth.findings.security.json" <<'EOF'
  {"severity":"low","title":"Verbose error","location":"src/e.ts:2","detail":"d","evidence":""}
 ]}
 EOF
-line_a="$("$ROOT/bin/orchestraude-findings-triage" --tasks-dir "$TMP/audit" --out "$TMP/audit-out.md")"
+line_a="$("$ROOT/scripts/orchestraude-findings-triage" --tasks-dir "$TMP/audit" --out "$TMP/audit-out.md")"
 assert_eq "raw: 1 merged: 1" "$line_a" "only the audit's low is carried to the triage"
 assert_contains "$(cat "$TMP/audit-out.md")" "[security] Verbose error (1 occurrences; tasks: audit-auth)" "audit file parsed as role security, task audit-auth"
 

@@ -20,4 +20,9 @@ assert_eq "$name" "$(jq -r '.plugins[0].name' "$MARKET" 2>/dev/null)" "marketpla
 assert_eq "./" "$(jq -r '.plugins[0].source' "$MARKET" 2>/dev/null)" "marketplace entry points at the repo root"
 assert_eq "false" "$(jq -r '.plugins[0] | has("version")' "$MARKET" 2>/dev/null)" "marketplace entry sets no version"
 
+# claude.ai refuses to install a plugin that has a top-level bin/, and a cloud
+# session gets its plugins from the claude.ai account. So the commands are in
+# scripts/, which is not on PATH, and the skills run them by path.
+[ ! -e "$ROOT/bin" ] && pass || fail "the plugin has a top-level bin/, which claude.ai refuses to install"
+
 test_summary

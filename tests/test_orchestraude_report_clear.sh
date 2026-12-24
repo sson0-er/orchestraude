@@ -2,7 +2,7 @@
 source "$(dirname "$0")/lib.sh"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(make_tmp)"
-CLEAR="$ROOT/bin/orchestraude-report-clear"
+CLEAR="$ROOT/scripts/orchestraude-report-clear"
 
 tasks="$TMP/proj/docs/orchestraude/feat-a/tasks"
 mkdir -p "$tasks"

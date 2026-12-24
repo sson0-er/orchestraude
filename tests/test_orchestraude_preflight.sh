@@ -7,12 +7,12 @@ mkdir -p "$TMP/proj/scripts"
 git -C "$TMP/proj" init -q
 cp "$ROOT/tests/fixtures/verify-pass.sh" "$TMP/proj/scripts/verify.sh"
 
-"$ROOT/bin/orchestraude-preflight" --cwd "$TMP/proj" >/dev/null
+"$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/proj" >/dev/null
 assert_exit 0 $? "all prerequisites present exits 0"
 
 # Verify script present but not executable: the gate could not run it.
 chmod -x "$TMP/proj/scripts/verify.sh"
-out="$("$ROOT/bin/orchestraude-preflight" --cwd "$TMP/proj")"
+out="$("$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/proj")"
 assert_exit 1 $? "non-executable verify script exits 1"
 assert_contains "$out" "scripts/verify.sh" "the missing verify script is named"
 chmod +x "$TMP/proj/scripts/verify.sh"
@@ -21,7 +21,7 @@ chmod +x "$TMP/proj/scripts/verify.sh"
 # failing placeholder, which is how a new, empty repository gets started.
 mkdir -p "$TMP/blank"
 git -C "$TMP/blank" init -q
-"$ROOT/bin/orchestraude-preflight" --cwd "$TMP/blank" >/dev/null
+"$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/blank" >/dev/null
 assert_exit 0 $? "a project without scripts/verify.sh passes"
 
 # Not a git repository. $TMP lives under this project's own repo, so use a
@@ -30,7 +30,7 @@ notgit="$(mktemp -d "${TMPDIR:-/tmp}/orchestraude-preflight-notgit.XXXXXX")"
 trap 'rm -rf "$notgit"' EXIT
 mkdir -p "$notgit/scripts"
 cp "$ROOT/tests/fixtures/verify-pass.sh" "$notgit/scripts/verify.sh"
-out="$("$ROOT/bin/orchestraude-preflight" --cwd "$notgit")"
+out="$("$ROOT/scripts/orchestraude-preflight" --cwd "$notgit")"
 assert_exit 1 $? "outside a git repository exits 1"
 assert_contains "$out" "git repository" "the missing git repository is named"
 rm -rf "$notgit"
@@ -38,11 +38,11 @@ trap - EXIT
 
 # jq not on PATH (an empty PATH also hides git; only the jq line is asserted).
 mkdir -p "$TMP/emptybin"
-out="$(PATH="$TMP/emptybin" "$BASH" "$ROOT/bin/orchestraude-preflight" --cwd "$TMP/proj")"
+out="$(PATH="$TMP/emptybin" "$BASH" "$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/proj")"
 assert_exit 1 $? "missing jq exits 1"
 assert_contains "$out" "missing: jq" "missing jq is named"
 
-"$ROOT/bin/orchestraude-preflight" --cwd >/dev/null 2>&1
+"$ROOT/scripts/orchestraude-preflight" --cwd >/dev/null 2>&1
 assert_exit 2 $? "missing --cwd value exits 2"
 
 test_summary

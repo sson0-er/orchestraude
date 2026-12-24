@@ -2,8 +2,8 @@
 source "$(dirname "$0")/lib.sh"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(make_tmp)"
-HIST="$ROOT/bin/orchestraude-findings-history"
-ROUND="$ROOT/bin/orchestraude-round"
+HIST="$ROOT/scripts/orchestraude-findings-history"
+ROUND="$ROOT/scripts/orchestraude-round"
 
 # One task per case, so no case depends on what an earlier one left behind.
 proj="$TMP/proj with space"

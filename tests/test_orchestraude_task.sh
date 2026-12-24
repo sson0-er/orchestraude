@@ -2,7 +2,7 @@
 source "$(dirname "$0")/lib.sh"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(make_tmp)"
-TASK="$ROOT/bin/orchestraude-task"
+TASK="$ROOT/scripts/orchestraude-task"
 
 # A task file as the planner writes it. The body repeats the frontmatter
 # keys on purpose: only the frontmatter may change.

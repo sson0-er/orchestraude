@@ -2,7 +2,7 @@
 source "$(dirname "$0")/lib.sh"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(make_tmp)"
-ROUND="$ROOT/bin/orchestraude-round"
+ROUND="$ROOT/scripts/orchestraude-round"
 
 # One task per case, so no case depends on what an earlier one left behind.
 proj="$TMP/proj with space"
@@ -17,7 +17,7 @@ reviewed() { # round, then the roles that have written their findings
 # What the history holds once a round's findings were handed to the implementer.
 recorded() { printf '## Round %s\n\n# Review findings\n\nhigh: 0, medium: 1, low: 0\n\n' "$1" >> "$T.findings.history.md"; }
 # The implementer's summary after a fix, appended the way the orchestrator does it.
-responded() { "$ROOT/bin/orchestraude-findings-history" response "$T.md" "$1"; }
+responded() { "$ROOT/scripts/orchestraude-findings-history" response "$T.md" "$1"; }
 round() { "$ROUND" "$T.md"; }
 
 new_task 01-first
@@ -41,7 +41,7 @@ snapshot 1
 reviewed 1 quality spec tests
 echo '{"summary":"one high","findings":[{"severity":"high","title":"SQL built from user input","location":"src/q.py:4","detail":"d","evidence":""}]}' > "$T.round-1.findings.security.json"
 assert_eq "round 1: merge" "$(round)" "a reviewed round that never reached the history is merged, not skipped"
-"$ROOT/bin/orchestraude-findings-merge" --out "$T.findings.md" --fail-on medium "$T".round-1.findings.{quality,security,spec,tests}.json
+"$ROOT/scripts/orchestraude-findings-merge" --out "$T.findings.md" --fail-on medium "$T".round-1.findings.{quality,security,spec,tests}.json
 assert_exit 1 $? "the merge it asks for stops on the finding of that round"
 : > "$T.findings.history.md"
 assert_eq "round 1: merge" "$(round)" "a history file without the round does not record it"
