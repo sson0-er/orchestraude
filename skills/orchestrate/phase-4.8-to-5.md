@@ -2,6 +2,8 @@
 
 Part of the orchestrate skill; its role and escalation rules apply. `$slug` is the feature slug given to that skill.
 
+Gate 4 and the end of Phase 5 each end with a commit. `commit.md`, next to this file, says what the message is and what to do on exit 1; read it before the first one.
+
 Models: when `orchestraude-status $slug` also prints lines of the form `model <name>: <agents>`, set the Agent tool's `model` to `<name>` every time you launch one of those agents. For an agent on no such line pass no `model`: its definition decides.
 
 ## Phase 4.8: security audit
@@ -36,7 +38,7 @@ Runs once, after every task is done and before documentation.
 orchestraude-findings-triage --tasks-dir docs/orchestraude/$slug/tasks --out docs/orchestraude/$slug/05-low-findings.md
 ```
 
-The command prints `raw: <M> merged: <N>`. Read the counts line of `docs/orchestraude/$slug/05-audit-findings.md`. If N is 0 and its high and medium counts are both 0, record `echo "- gate 4 skipped $(date +%F): no low findings" >> docs/orchestraude/$slug/gates.md` and skip to Phase 5. If N is 0 but the audit has high or medium findings, skip step 2 and ask only the question about them in step 3.
+The command prints `raw: <M> merged: <N>`. Read the counts line of `docs/orchestraude/$slug/05-audit-findings.md`. If N is 0 and its high and medium counts are both 0, record `echo "- gate 4 skipped $(date +%F): no low findings" >> docs/orchestraude/$slug/gates.md`, commit with `orchestraude-commit gate $slug 4 "<message>"` and skip to Phase 5. If N is 0 but the audit has high or medium findings, skip step 2 and ask only the question about them in step 3.
 
 2. Launch `orchestraude:triage` with the Agent tool. Prompt: "slug is $slug. Read 05-low-findings.md and write 05-low-findings-triage.md."
 3. When `05-audit-findings.md` has high or medium findings, ask about them first. List them with `awk '/^## /{s=$2; next} (s=="high" || s=="medium") && /^(- \[|  - location:)/{print s ": " $0}' docs/orchestraude/$slug/05-audit-findings.md`. Ask one question per finding (AskUserQuestion, options "Fix" and "Do not fix"; up to four questions per call) with its severity, title and location. A title starting with "unverified: " is one the auditor could not reproduce; say so. Auditors follow paths through each other's components, so two entries can be one problem in different words; say so when they look alike. Then show the user the summary table and the "Follow-up task candidates (from A)", "B. Decisions needed" and "D. Convention candidates" sections of `docs/orchestraude/$slug/05-low-findings-triage.md`, then ask, one question at a time (AskUserQuestion): each B question, which A candidates to implement now, which D conventions to adopt. This is gate 4; do not continue without the user's answers.
@@ -47,10 +49,11 @@ The command prints `raw: <M> merged: <N>`. Read the counts line of `docs/orchest
    - D conventions adopted: append each rule to `CLAUDE.md` and to "## Conventions adopted" in `docs/orchestraude/review-policy.md`.
    - Follow-up tasks are the audit's high and medium findings the user chose to fix, the A candidates the user chose, plus every B answer that changes what the code does today (each B entry states the current behavior), including answers to questions the designer raised in this step. If there are any, launch `orchestraude:planner`. Prompt: "slug is $slug. Append tasks to 04-plan.md and tasks/ for these follow-ups: from 05-audit-findings.md <chosen high and medium titles>; from 05-low-findings-triage.md <chosen A candidates; B items with the user's answers>."
    - Record the gate, after the planner has returned so chosen follow-ups cannot be lost: `echo "- gate 4 approved $(date +%F)" >> docs/orchestraude/$slug/gates.md`.
+   - Commit: `orchestraude-commit gate $slug 4 "<message>"`, with `CLAUDE.md` as a further argument when you added a convention to it.
    - Run Phase 4 (the task loop in the orchestrate skill) for the new tasks. Gate 4 is on record, so Phase 5 follows them, not a second triage; the lows they leave are reported in the completion report.
 
 ## Phase 5: documentation and completion report
 
-1. Launch `orchestraude:doc-writer`. Prompt: "slug is $slug. Update the documentation."
-2. Record completion: `echo "- done $(date +%F)" >> docs/orchestraude/$slug/gates.md`.
-3. Report to the user: number of tasks, total fix iterations, the security audit's counts and the findings declined at gate 4, remaining low findings (with the triage result: merged lows per bucket and conventions adopted), documents updated, evidence and decision entries added. Include the artifact paths.
+1. Unless `docs/orchestraude/$slug/05-docs.base.snapshot` exists, record the tree before the documentation changes: `orchestraude-snapshot --cwd "$PWD" --out docs/orchestraude/$slug/05-docs.base.snapshot`. Launch `orchestraude:doc-writer`. Prompt: "slug is $slug. Update the documentation."
+2. Record completion and commit the documentation in one step: `orchestraude-commit finish $slug "<message>"`.
+3. Report to the user: number of tasks, total fix iterations, the security audit's counts and the findings declined at gate 4, remaining low findings (with the triage result: merged lows per bucket and conventions adopted), documents updated, evidence and decision entries added, and what `git status --short` still lists, since no step committed it. Include the artifact paths.

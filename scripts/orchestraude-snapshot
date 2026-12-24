@@ -34,7 +34,10 @@ tmp_index="$tmp_dir/index"
 if git rev-parse --verify -q HEAD >/dev/null 2>&1; then
   GIT_INDEX_FILE="$tmp_index" git read-tree HEAD
 fi
-GIT_INDEX_FILE="$tmp_index" git add -A -- ':(top)' ':(top,exclude)docs/orchestraude' >/dev/null
+# The bracket is deliberate: when the project ignores docs/orchestraude, git
+# add fails on a pathspec that names it, even one that excludes it, but not on
+# a pattern.
+GIT_INDEX_FILE="$tmp_index" git add -A -- ':(top)' ':(top,exclude)docs/orchestraud[e]/*' >/dev/null
 tree="$(GIT_INDEX_FILE="$tmp_index" git write-tree)"
 parent=""
 if git rev-parse --verify -q HEAD >/dev/null 2>&1; then parent="-p $(git rev-parse HEAD)"; fi

@@ -21,7 +21,8 @@ You are the implementer. You build exactly one task and nothing else. You cannot
 2. Implement the task. Change only files the Scope allows; never touch anything under "Do not touch".
 3. Write a test for every behavior listed in the Definition of Done, in the test file the task names.
 4. Run `scripts/verify.sh` and fix what it reports until it passes. If it cannot pass without changing files outside the Scope, report `blocked` with that as the question.
-5. Write the report (see Output format). Write it last, so it describes the tree as it stands.
+5. Leave your change uncommitted. The orchestrator commits the task after its review; a commit in between breaks the diffs the reviewers read.
+6. Write the report (see Output format). Write it last, so it describes the tree as it stands.
 
 ## Blocked
 If the task or the design is ambiguous or impossible, stop where you are, leave the tree in a consistent state, and report `status: "blocked"` with one concrete question per item in `open_questions`. Do not guess, and do not widen the task to work around the ambiguity.

@@ -12,6 +12,7 @@ A Claude Code plugin that takes a feature from requirements to reviewed code and
 - The target project is a git repository: each review round diffs snapshots of the working tree
 - In the target project: `scripts/verify.sh`, one executable that runs lint, type checks, build, tests and prints a coverage summary (must be executable). A project without one, such as a new repository, gets a placeholder that always fails: the design names the real checks and the first planned task writes them
 - In the target project: `CLAUDE.md` with the project conventions; every subagent reads it
+- A git identity (`user.name` and `user.email`): every gate and every task ends in a commit
 - A session whose permission mode lets subagents edit files and run `scripts/verify.sh`: the implementer writes to the working tree directly
 
 ## Install
@@ -47,6 +48,8 @@ The flow is: requirements (interactive), research, design, design review, plan, 
 
 Running the same command again resumes an interrupted feature, also from a new session: `orchestraude-status` reads where the feature stands from the files under `docs/orchestraude/<feature-slug>/`, including the gate approvals recorded in `gates.md`.
 
+Every step you can go back to is a commit on the branch you have checked out: one when you approve a gate, one when a task has passed its reviews, and one for the documentation at the end. So create a branch before you start if you do not want them on the current one. Nothing is pushed. A gate's commit holds the feature's files under `docs/orchestraude/`, a task's commit also holds what the task changed. Changes you had made before a task started stay out of its commit, staged or not, unless the task edits the same file; that file is then committed as a whole. The messages follow your project's commit convention, and an `Orchestraude-Step: <feature-slug>/<step>` trailer names the step. Your commit hooks run; when one refuses a commit, the task stays open and the orchestrator goes back to the implementer or asks you. Snapshot files and verify logs are left out by `docs/orchestraude/.gitignore`, which you can edit. To commit only the code, ignore `docs/orchestraude` in your project's own `.gitignore`.
+
 Each task is implemented by one `implementer` subagent, and every fix round continues that same agent, so it fixes with the context of its own implementation. The orchestrator does not read the deliverables. It decides the next step from exit codes, the counts line of each findings file and the subagents' short final messages, so a long feature does not fill your session's context.
 
 A subagent does not see your conversation with the orchestrator: it starts from its task and the feature's files. What it must also know (an instruction you gave during the run, a decision, a known problem and where it is handled) the orchestrator writes into `docs/orchestraude/<feature-slug>/notes.md`, one line per note, and every subagent reads that file before it starts. You can add lines to it yourself.
@@ -57,12 +60,13 @@ The plan you approved can still change while the tasks run. Ask the orchestrator
 
 | Path | Role |
 |---|---|
-| `scripts/orchestraude-preflight` | Checks the prerequisites (jq, git repository, a verify script that can run if there is one) before any work starts |
+| `scripts/orchestraude-preflight` | Checks the prerequisites (jq, git repository, git identity, a verify script that can run if there is one) before any work starts |
 | `scripts/orchestraude-status` | Prints the next step of a feature from its files, to start, resume or re-orient |
 | `scripts/orchestraude-verify` | Verify gate: runs the target project's `scripts/verify.sh` and keeps the log |
 | `scripts/orchestraude-report-check` | Validates an implementer report against the schema and prints its status |
 | `scripts/orchestraude-report-clear` | Deletes a task's old implementer report before the implementer runs again, so a run that writes none is caught; a command instead of `rm` so sessions that ask before every `rm` are not interrupted |
 | `scripts/orchestraude-task` | Keeps a task file's bookkeeping: marks the task done, or counts a fix attempt (five before the user decides) and logs it under History |
+| `scripts/orchestraude-commit` | Commits a finished step: the feature's files after a gate, a task's change when it is marked done, or the documentation at the end. It leaves your other changes and your staging area alone, and a refused commit leaves the task open |
 | `scripts/orchestraude-round` | Prints which review round of a task is next and what is left of it (a new round, reviewers that have not written yet, or a reviewed round that was never merged), so a resumed task neither repeats a round nor skips one |
 | `scripts/orchestraude-findings-merge` | Merges review findings and applies a severity threshold |
 | `scripts/orchestraude-findings-history` | Appends to a task's findings history, which the reviewers of later rounds read: the merged findings of a round, and the implementer's summary after its fix. A round is recorded only once, because `orchestraude-round` reads its heading as the mark that the round went to the implementer |

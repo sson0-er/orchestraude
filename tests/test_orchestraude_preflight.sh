@@ -2,6 +2,9 @@
 source "$(dirname "$0")/lib.sh"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(cd "$(make_tmp)" && pwd)"
+# The identity must not depend on the machine the tests run on.
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$TMP/gitconfig"
+printf '[user]\n\tname = Test\n\temail = test@example.com\n' > "$TMP/gitconfig"
 
 mkdir -p "$TMP/proj/scripts"
 git -C "$TMP/proj" init -q
@@ -23,6 +26,14 @@ mkdir -p "$TMP/blank"
 git -C "$TMP/blank" init -q
 "$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/blank" >/dev/null
 assert_exit 0 $? "a project without scripts/verify.sh passes"
+
+# Without an identity git refuses the commit at the first gate, after the user
+# has already worked through the requirements.
+printf '[user]\n\tuseConfigOnly = true\n' > "$TMP/noident"
+out="$(env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL -u EMAIL \
+  GIT_CONFIG_GLOBAL="$TMP/noident" "$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/blank")"
+assert_exit 1 $? "a missing git identity exits 1"
+assert_contains "$out" "git identity" "the missing git identity is named"
 
 # Not a git repository. $TMP lives under this project's own repo, so use a
 # directory outside any repo.
