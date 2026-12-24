@@ -70,7 +70,7 @@ claude --plugin-dir /path/to/orchestraude
 | `bin/orchestraude-init` | `docs/orchestraude/` の構成を作ります。verify スクリプトがないプロジェクトには、必ず失敗する仮の `scripts/verify.sh` を置きます |
 | `bin/orchestraude-snapshot` | 作業ツリーをコミットオブジェクトとして保存します。これにより、各レビューラウンドはタスクの変更（1 回目）または修正（2 回目以降）だけを diff します |
 | `agents/` | researcher、designer、design-reviewer、planner、implementer、reviewer-{quality,security,spec,tests}、security-auditor、triage、doc-writer |
-| `skills/` | orchestrate（全体の流れ）、orchestrate-fable（設計系の役割を Fable 5.2 で動かす同じ流れ）、define-requirements（対話）、record-evidence（記録のルール）、review-rules（4 つのレビュアーとセキュリティ監査が共有する指摘の形式、重大度の基準、2 回目以降のレビュー方法）、human-facing-output（README、changelog、ドキュメント、UI の文言など人が読むもののルール。ドキュメントの言語と日本語の書き方も含みます。implementer と doc-writer が読み込みます） |
+| `skills/` | orchestrate（全体の流れ）、orchestrate-fable（設計系の役割を Fable 5.2 で動かす同じ流れ）、orchestrate-super（すべての役割を 1 段上のモデルで動かす同じ流れ）、define-requirements（対話）、record-evidence（記録のルール）、review-rules（4 つのレビュアーとセキュリティ監査が共有する指摘の形式、重大度の基準、2 回目以降のレビュー方法）、human-facing-output（README、changelog、ドキュメント、UI の文言など人が読むもののルール。ドキュメントの言語と日本語の書き方も含みます。implementer と doc-writer が読み込みます） |
 | `templates/` | 成果物のテンプレート |
 | `schemas/` | 指摘とレポートの JSON Schema |
 
@@ -92,15 +92,25 @@ claude --plugin-dir /path/to/orchestraude
 
 各エージェントのモデルと effort はそれぞれの frontmatter で設定しています。この表の内容は `tests/test_frontmatter.sh` で固定しています。
 
-### Fable 版
+### Fable 版と super 版
+
+同じ流れを別のモデルで動かすコマンドが 2 つあります。どちらも各役割の effort は変えません。開始できるのはユーザーだけで、Claude が自分で選ぶことはありません。
 
 ```
 /orchestraude:orchestrate-fable <feature-slug>
 ```
 
-同じ流れを、designer、design-reviewer、planner だけ Opus 5.6 の代わりに Fable 5.2 で、同じ effort のまま動かします。ほかの役割は表のとおりのモデルです。開始できるのはユーザーだけで、Claude が自分で選ぶことはありません。
+designer、design-reviewer、planner だけを、Opus 5.6 の代わりに Fable 5.2 で動かします。ほかの役割は表のとおりのモデルです。
 
-この選択は `docs/orchestraude/<feature-slug>/variant` に保存され、その機能が終わるまで有効です。どちらのコマンドで再開しても、設計系の役割は Fable のままです。Opus に戻すにはこのファイルを削除します。以前の版の Fable コマンドで始めた機能では、同じディレクトリの `design-model` に記録されています。`variant` がないときはこちらが読まれるので、`design-model` も削除してください。
+```
+/orchestraude:orchestrate-super <feature-slug>
+```
+
+すべての役割を 1 段上のモデルで動かします。表で Opus 5.6 の役割は Fable 5.2 に、Sonnet 5.6 の役割は Opus 5.6 に替わります。Sonnet で動く役割がなくなるため、3 つのコマンドのうち費用が最も高くなります。
+
+選んだ版は `docs/orchestraude/<feature-slug>/variant` に保存され、その機能が終わるまで有効です。`/orchestraude:orchestrate` で再開しても引き継がれ、もう一方の版のコマンドを実行すると置き換わります。表のモデルに戻すにはこのファイルを削除します。以前の版の Fable コマンドで始めた機能では、同じディレクトリの `design-model` に記録されています。`variant` がないときはこちらが読まれるので、`design-model` も削除してください。
+
+どちらのコマンドも、モデルを固定の ID ではなく Claude Code のエイリアス（`fable`、`opus`）で指定します。エイリアスの指すバージョンが変わると、これらの役割のモデルも変わります。
 
 ## テスト
 

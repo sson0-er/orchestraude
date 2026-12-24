@@ -84,6 +84,10 @@ if [ -e "$d/variant" ]; then record="$d/variant"; else record="$d/design-model";
 case "$(head -n 1 "$record" 2>/dev/null)" in
   fable)
     echo "model fable: designer design-reviewer planner" ;;
+  super)
+    # Every agent, one model above its definition: Opus to Fable, Sonnet to Opus.
+    echo "model fable: designer design-reviewer planner reviewer-security reviewer-spec security-auditor triage"
+    echo "model opus: researcher implementer reviewer-quality reviewer-tests doc-writer" ;;
 esac
 
 # orchestraude-init writes a failing placeholder when the project has no

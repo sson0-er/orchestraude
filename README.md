@@ -70,7 +70,7 @@ The plan you approved can still change while the tasks run. Ask the orchestrator
 | `bin/orchestraude-init` | Creates the `docs/orchestraude/` layout, and a failing placeholder `scripts/verify.sh` when the project has no verify script |
 | `bin/orchestraude-snapshot` | Snapshots the working tree as a commit object so each review round diffs only the task's change (round 1) or the fix (later rounds) |
 | `agents/` | researcher, designer, design-reviewer, planner, implementer, reviewer-{quality,security,spec,tests}, security-auditor, triage, doc-writer |
-| `skills/` | orchestrate (full flow), orchestrate-fable (the same flow with the design roles on Fable 5.2), define-requirements (interactive), record-evidence (recording rules), review-rules (findings shape, severity calibration and later rounds, shared by the four reviewers and the security auditor), human-facing-output (rules for README, changelog, docs and UI text that people read, including the documentation language and Japanese writing; preloaded by the implementer and doc-writer) |
+| `skills/` | orchestrate (full flow), orchestrate-fable (the same flow with the design roles on Fable 5.2), orchestrate-super (the same flow with every role one model up), define-requirements (interactive), record-evidence (recording rules), review-rules (findings shape, severity calibration and later rounds, shared by the four reviewers and the security auditor), human-facing-output (rules for README, changelog, docs and UI text that people read, including the documentation language and Japanese writing; preloaded by the implementer and doc-writer) |
 | `templates/` | Artifact templates |
 | `schemas/` | JSON Schemas for findings and reports |
 
@@ -92,15 +92,25 @@ Roles whose mistakes carry into every later task run on Opus; high-volume roles 
 
 Each agent sets its model and effort in its frontmatter; `tests/test_frontmatter.sh` pins this table.
 
-### Fable variant
+### Fable and super variants
+
+Two more commands run the same flow on other models, each role at the same effort. Only the user can start them; Claude never picks one on its own.
 
 ```
 /orchestraude:orchestrate-fable <feature-slug>
 ```
 
-runs the same flow with designer, design-reviewer and planner on Fable 5.2 instead of Opus 5.6, at the same effort. Every other role keeps the model in the table. Only the user can start it; Claude never picks it on its own.
+runs designer, design-reviewer and planner on Fable 5.2 instead of Opus 5.6. Every other role keeps the model in the table.
 
-The choice is stored in `docs/orchestraude/<feature-slug>/variant` and holds for the life of the feature: resuming with either command keeps the design roles on Fable. Delete that file to go back to Opus. A feature that an earlier version of the Fable command started keeps the choice in `design-model` in the same directory; that file is still read when `variant` is missing, so delete it too.
+```
+/orchestraude:orchestrate-super <feature-slug>
+```
+
+runs every role one model up: the roles the table has on Opus 5.6 run on Fable 5.2, and the roles on Sonnet 5.6 run on Opus 5.6. No role is left on Sonnet, so this is the most expensive of the three commands.
+
+The choice is stored in `docs/orchestraude/<feature-slug>/variant` and holds for the life of the feature: resuming with `/orchestraude:orchestrate` keeps it, and the other variant's command replaces it. Delete that file to go back to the models in the table. A feature that an earlier version of the Fable command started keeps the choice in `design-model` in the same directory; that file is still read when `variant` is missing, so delete it too.
+
+Both commands name the model by Claude Code's alias (`fable`, `opus`), not by a pinned ID, so these roles move when the alias moves to a new version.
 
 ## Tests
 

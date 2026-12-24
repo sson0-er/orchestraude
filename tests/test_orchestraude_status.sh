@@ -100,6 +100,9 @@ D3="$TMP/docs/orchestraude/fab"
 variant_status() { "$ROOT/bin/orchestraude-status" fab --cwd "$TMP"; }
 NEXT1="next: phase-1 (requirements, gate 1)"
 FABLE="model fable: designer design-reviewer planner"
+SUPER="$(printf '%s\n%s' \
+  "model fable: designer design-reviewer planner reviewer-security reviewer-spec security-auditor triage" \
+  "model opus: researcher implementer reviewer-quality reviewer-tests doc-writer")"
 
 # Before the variant file existed, the Fable variant recorded its choice in
 # design-model. A feature started then has only that file.
@@ -110,9 +113,26 @@ assert_eq "$NEXT1" "$(variant_status)" "an unknown earlier record is not reporte
 
 echo fable > "$D3/variant"
 assert_eq "$(printf '%s\n%s' "$NEXT1" "$FABLE")" "$(variant_status)" "the Fable variant puts the design roles on fable, after the next step"
+echo super > "$D3/variant"
+assert_eq "$(printf '%s\n%s' "$NEXT1" "$SUPER")" "$(variant_status)" "the super variant names a model for every agent"
 echo something-else > "$D3/variant"
 echo fable > "$D3/design-model"
 assert_eq "$NEXT1" "$(variant_status)" "an unknown variant is not reported, whatever the earlier record says"
+
+# The super variant runs every agent one model above the one its definition
+# names. An agent added later, or one whose model changes, must change the
+# lines too: left out, it would keep its own model without any error.
+echo super > "$D3/variant"
+for f in "$ROOT"/agents/*.md; do
+  agent="$(basename "$f" .md)"
+  case "$(awk 'NR>1 && $0=="---"{exit} $1=="model:"{print $2; exit}' "$f")" in
+    claude-opus-*) up=fable ;;
+    claude-sonnet-*) up=opus ;;
+    *) up="no rule for this model" ;;
+  esac
+  on="$(variant_status | awk -v a="$agent" '$1=="model"{for(i=3;i<=NF;i++) if($i==a) print $2}')"
+  assert_eq "$up:" "$on" "the super variant runs $agent one model up"
+done
 
 # Each variant command writes its name into the variant file. For a name the
 # status does not know it prints no model line, and the feature would run on
