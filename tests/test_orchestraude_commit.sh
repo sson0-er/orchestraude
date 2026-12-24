@@ -95,7 +95,8 @@ Orchestraude-Step: feat/01-a" "$(git log -1 --format=%b | sed '/^$/d')" "the tra
 make_task 02-b
 "$ROOT/scripts/orchestraude-snapshot" --out "$F/tasks/02-b.base.snapshot" >/dev/null
 echo "b" > b.txt
-"$COMMIT" task "$F/tasks/02-b.md" "feat: add b" >/dev/null
+out="$("$COMMIT" task "$F/tasks/02-b.md" "feat: add b")"
+assert_eq "added: b.txt" "$(printf '%s\n' "$out" | grep '^added')" "new files outside docs/orchestraude are listed, and only those"
 assert_eq "A	b.txt" "$(git show --format= --name-status HEAD -- . ':(exclude)docs')" "one task, one commit"
 
 # --- a refused commit leaves the step open, so a resumed feature repeats it ---
@@ -132,6 +133,14 @@ assert_exit 1 $? "nothing is committed while a merge is open"
 assert_eq "pending" "$(status_of 04-d)" "and the task stays open"
 rm .git/MERGE_HEAD
 
+# A commit on no branch would be lost from sight at the next checkout.
+git checkout -q --detach
+before="$(git rev-parse HEAD)"
+"$COMMIT" gate feat 2 "docs: x" >/dev/null 2>&1
+assert_exit 1 $? "nothing is committed on a detached HEAD"
+assert_eq "$before" "$(git rev-parse HEAD)" "and HEAD stays"
+git checkout -q -
+
 # Without the snapshot the task's change cannot be told from the user's.
 rm "$F/tasks/04-d.base.snapshot"
 "$COMMIT" task "$F/tasks/04-d.md" "feat: add d" >/dev/null 2>&1
@@ -148,6 +157,15 @@ echo "# p" > README.md
 assert_exit 0 $? "the completion is committed"
 assert_contains "$(files_in)" "README.md" "with the documentation"
 assert_eq "1" "$(git show "HEAD:$F/gates.md" | grep -c '^- done [0-9-]*$')" "and with the completion on record"
+
+# Dependencies nobody ignored: the list stays short but says there is more.
+make_task 05-e
+"$ROOT/scripts/orchestraude-snapshot" --out "$F/tasks/05-e.base.snapshot" >/dev/null
+mkdir node_modules
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32; do echo x > "node_modules/$i.js"; done
+out="$("$COMMIT" task "$F/tasks/05-e.md" "feat: add e")"
+assert_eq "31" "$(printf '%s\n' "$out" | grep -c '^added: ')" "at most 30 added files are listed"
+assert_contains "$out" "added: 2 more files" "and the rest is counted"
 
 # --- other projects ---
 # A project that ignores docs/orchestraude still gets its tasks committed.

@@ -24,8 +24,18 @@ chmod +x "$TMP/proj/scripts/verify.sh"
 # failing placeholder, which is how a new, empty repository gets started.
 mkdir -p "$TMP/blank"
 git -C "$TMP/blank" init -q
-"$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/blank" >/dev/null
+git -C "$TMP/blank" symbolic-ref HEAD refs/heads/work
+out="$("$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/blank")"
 assert_exit 0 $? "a project without scripts/verify.sh passes"
+assert_contains "$out" "branch: work" "the branch the commits go to is named, also before its first commit"
+
+# Commits on a detached HEAD belong to no branch.
+git -C "$TMP/blank" commit -q --allow-empty -m "initial"
+git -C "$TMP/blank" checkout -q --detach
+out="$("$ROOT/scripts/orchestraude-preflight" --cwd "$TMP/blank")"
+assert_exit 1 $? "a detached HEAD exits 1"
+assert_contains "$out" "detached" "the missing branch is named"
+git -C "$TMP/blank" checkout -q work
 
 # Without an identity git refuses the commit at the first gate, after the user
 # has already worked through the requirements.

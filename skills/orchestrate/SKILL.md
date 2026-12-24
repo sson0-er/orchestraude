@@ -41,7 +41,7 @@ Run `orchestraude-verify` in the foreground. Only when the verify script is know
 orchestraude-preflight && orchestraude-init $slug && orchestraude-status $slug
 ```
 
-If `orchestraude-preflight` exits 1, show the user its output and stop.
+If `orchestraude-preflight` exits 1, show the user its output and stop. Otherwise tell them once which branch commits go to.
 
 `orchestraude-status` prints `next: <phase>`, derived from the files alone. Start there:
 
@@ -53,9 +53,9 @@ A line `verify: placeholder` means the project had no verify script: `orchestrau
 
 For lines `model <name>: <agents>`, set the Agent tool's `model` to `<name>` every time you launch one of those agents. For any other agent pass no `model`.
 
-When unsure where the feature stands, for example after a context compaction, run `orchestraude-status $slug` again and re-read the phase file it points to before acting.
+When unsure where the feature stands, for example after a context compaction, run `orchestraude-status $slug` again and re-read the phase file it points to.
 
-If `CLAUDE.md` does not exist in the project root, tell the user that every child reads it for the conventions and ask whether to create it (`/init` writes one) before continuing.
+If `CLAUDE.md` does not exist in the project root, tell the user that every child reads it and ask whether to create it (`/init` writes one) first.
 
 ## Phase 4: task loop (sequential)
 
