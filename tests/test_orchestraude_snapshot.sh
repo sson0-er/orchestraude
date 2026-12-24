@@ -23,7 +23,7 @@ echo "untracked" > "$TMP/repo/b.txt"
 echo "ignored" > "$TMP/repo/c.log"
 
 status_before="$(git -C "$TMP/repo" status --porcelain)"
-sha1="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo")"
+sha1="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo")"
 assert_exit 0 $? "snapshot exits 0"
 case "$sha1" in
   [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
@@ -54,7 +54,7 @@ assert_eq "$status_before" "$status_after" "working tree status unchanged after 
 # Change only b.txt and take a second snapshot: SHA differs, and the diff
 # between the two snapshots is exactly the one changed file.
 echo "changed again" > "$TMP/repo/b.txt"
-sha2="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo")"
+sha2="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo")"
 assert_exit 0 $? "second snapshot exits 0"
 if [ "$sha1" != "$sha2" ]; then pass; else fail "second snapshot must differ from first"; fi
 diffnames2="$(git -C "$TMP/repo" diff --name-only "$sha1" "$sha2")"
@@ -62,7 +62,7 @@ assert_eq "b.txt" "$diffnames2" "diff between snapshots is exactly the changed f
 
 # A subdirectory --cwd still captures the whole tree.
 mkdir -p "$TMP/repo/sub" && echo "x" > "$TMP/repo/sub/x.txt"
-sha_sub="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo/sub")"
+sha_sub="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo/sub")"
 tree_sub="$(git -C "$TMP/repo" ls-tree -r --name-only "$sha_sub")"
 assert_contains "$tree_sub" "a.txt" "subdir cwd captures files outside the subdir"
 assert_contains "$tree_sub" "sub/x.txt" "subdir cwd captures the subdir's untracked file"
@@ -70,20 +70,20 @@ assert_contains "$tree_sub" "sub/x.txt" "subdir cwd captures the subdir's untrac
 # The command reviewers run in later rounds (snapshot-to-snapshot diff) must show
 # changes to files that were never committed, which plain `git diff <sha>` cannot.
 echo "def f(): return 1" > "$TMP/repo/impl.py"
-s1="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo")"
+s1="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo")"
 echo "def f(): return 2" > "$TMP/repo/impl.py"
 echo "x = 1" > "$TMP/repo/added.py"
-s2="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo")"
+s2="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo")"
 expected="$(printf 'A\tadded.py\nM\timpl.py')"
 assert_eq "$expected" "$(git -C "$TMP/repo" diff --name-status "$s1" "$s2")" "snapshot-to-snapshot diff shows added and modified untracked files"
 
 # Orchestration artifacts under docs/orchestraude (reports, logs, findings) are
 # written between snapshots; a reviewer's diff must not contain them.
 mkdir -p "$TMP/repo/docs/orchestraude/feat/tasks"
-a1="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo")"
+a1="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo")"
 echo "report" > "$TMP/repo/docs/orchestraude/feat/tasks/01-x.report.json"
 echo "guide" > "$TMP/repo/docs/guide.md"
-a2="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo")"
+a2="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo")"
 assert_eq "docs/guide.md" "$(git -C "$TMP/repo" diff --name-only "$a1" "$a2")" "docs/orchestraude is left out of the snapshot diff, other docs are kept"
 
 # A project on its first feature may have no commit yet, so there is no HEAD
@@ -91,7 +91,7 @@ assert_eq "docs/guide.md" "$(git -C "$TMP/repo" diff --name-only "$a1" "$a2")" "
 mkdir -p "$TMP/fresh"
 git -C "$TMP/fresh" init -q
 echo "first" > "$TMP/fresh/first.txt"
-sha_fresh="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/fresh")"
+sha_fresh="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/fresh")"
 assert_exit 0 $? "a repository without commits can be snapshotted"
 assert_eq "first.txt" "$(git -C "$TMP/fresh" ls-tree -r --name-only "$sha_fresh")" "its snapshot holds the working tree"
 
@@ -99,13 +99,13 @@ assert_eq "first.txt" "$(git -C "$TMP/fresh" ls-tree -r --name-only "$sha_fresh"
 # and a file that exists counts as a recorded snapshot, so a failed run must
 # not leave one behind (a shell redirect creates the file before the command
 # has run).
-printed="$("$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo" --out "$TMP/recorded.snapshot")"
+printed="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo" --out "$TMP/recorded.snapshot")"
 assert_exit 0 $? "--out exits 0"
 assert_eq "$printed" "$(cat "$TMP/recorded.snapshot")" "--out writes the SHA it prints, on one line"
 assert_eq "commit" "$(git -C "$TMP/repo" cat-file -t "$printed")" "the recorded SHA names a commit object"
 # A relative --out is the caller's path, not one under --cwd.
 mkdir -p "$TMP/caller"
-(cd "$TMP/caller" && "$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo" --out rel.snapshot >/dev/null)
+(cd "$TMP/caller" && "$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo" --out rel.snapshot >/dev/null)
 assert_file_exists "$TMP/caller/rel.snapshot" "a relative --out is resolved from the caller's directory"
 [ ! -e "$TMP/repo/rel.snapshot" ] && pass || fail "a relative --out must not land under --cwd"
 # git cannot add a nested repository that has no commit, so this snapshot fails.
@@ -113,14 +113,14 @@ mkdir -p "$TMP/broken"
 git -C "$TMP/broken" init -q
 echo "one" > "$TMP/broken/a.txt"
 git init -q "$TMP/broken/nested"
-"$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/broken" --out "$TMP/broken.snapshot" >/dev/null 2>&1
+"$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/broken" --out "$TMP/broken.snapshot" >/dev/null 2>&1
 [ $? -ne 0 ] && pass || fail "a snapshot that git cannot take exits non-zero"
 [ ! -e "$TMP/broken.snapshot" ] && pass || fail "a failed snapshot leaves no --out file"
-"$ROOT/bin/orchestraude-snapshot" --out >/dev/null 2>&1
+"$ROOT/scripts/orchestraude-snapshot" --out >/dev/null 2>&1
 assert_exit 2 $? "missing --out value exits 2"
 # A SHA that could not be recorded is a failure too: the orchestrator would go
 # on to read a snapshot file that is not there.
-"$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo" --out "$TMP/no-such-dir/x.snapshot" >/dev/null 2>&1
+"$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo" --out "$TMP/no-such-dir/x.snapshot" >/dev/null 2>&1
 [ $? -ne 0 ] && pass || fail "an --out file that cannot be written exits non-zero"
 # The option protects nothing unless the skill uses it for both snapshots.
 skill="$ROOT/skills/orchestrate/SKILL.md"
@@ -133,20 +133,20 @@ grep -q 'orchestraude-snapshot[^`]*> ' "$skill" && fail "SKILL.md still redirect
 # repo (tests/.tmp/...), so use a directory outside any repo instead.
 notgit="$(mktemp -d "${TMPDIR:-/tmp}/orchestraude-snapshot-notgit.XXXXXX")"
 trap 'rm -rf "$notgit"' EXIT
-"$ROOT/bin/orchestraude-snapshot" --cwd "$notgit" >/dev/null 2>&1
+"$ROOT/scripts/orchestraude-snapshot" --cwd "$notgit" >/dev/null 2>&1
 assert_exit 3 $? "non-git directory exits 3"
-"$ROOT/bin/orchestraude-snapshot" --cwd "$notgit" --out "$TMP/notgit.snapshot" >/dev/null 2>&1
+"$ROOT/scripts/orchestraude-snapshot" --cwd "$notgit" --out "$TMP/notgit.snapshot" >/dev/null 2>&1
 [ ! -e "$TMP/notgit.snapshot" ] && pass || fail "outside a repository --out writes nothing"
 rm -rf "$notgit"
 trap - EXIT
 
 # Missing option value exits 2.
-"$ROOT/bin/orchestraude-snapshot" --cwd >/dev/null 2>&1
+"$ROOT/scripts/orchestraude-snapshot" --cwd >/dev/null 2>&1
 assert_exit 2 $? "missing --cwd value exits 2"
 
 # The private index directory is removed on exit (checked on one more run).
 before="$(ls "${TMPDIR:-/tmp}" | grep -c '^orchestraude-snapshot\.')"
-"$ROOT/bin/orchestraude-snapshot" --cwd "$TMP/repo" >/dev/null
+"$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo" >/dev/null
 after="$(ls "${TMPDIR:-/tmp}" | grep -c '^orchestraude-snapshot\.')"
 assert_eq "$before" "$after" "no orchestraude-snapshot temp file leaked"
 

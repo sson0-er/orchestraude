@@ -23,7 +23,7 @@ Do not read the children's deliverables. You read only: a child's final message,
 
 What you send a child is the text this skill gives for it, with the placeholders filled in. Whatever else children must know (an instruction from the user, a decision, a known problem and where it is handled) is a line you append to `docs/orchestraude/$slug/notes.md`; every child reads that file before it starts.
 
-The working directory is the target project root (`$PWD`); all paths below are relative to it. The plugin's `bin/` is on PATH, so `orchestraude-*` commands run as is. Skills and agents from this plugin are registered with the `orchestraude:` prefix; use those names with the Skill and Agent tools.
+The working directory is the target project root (`$PWD`); all paths below are relative to it. The `orchestraude-*` commands are not on PATH: run each as `bash "${CLAUDE_PLUGIN_ROOT}/scripts/<command>" <args>`. This plugin's skills and agents have the `orchestraude:` prefix; use those names with the Skill and Agent tools.
 
 Run `orchestraude-verify` in the foreground. Only when the project's verify script is known to outlast the Bash timeout, start it with `run_in_background` and wait for the completion notification instead of polling.
 
@@ -59,7 +59,7 @@ If `CLAUDE.md` does not exist in the project root, tell the user that every chil
 
 ## Phase 4: task loop (sequential)
 
-Follow the execution order in `04-plan.md`. For each task, `<task>` is the task id (for example `01-add-model`) and `T=docs/orchestraude/$slug/tasks/<task>`. Process only tasks whose `status` is not `done`.
+Follow the execution order in `04-plan.md`. For each task, `<task>` is the task id and `T=docs/orchestraude/$slug/tasks/<task>`. Process only tasks whose `status` is not `done`.
 
 Resuming an unfinished task: if `$T.report.json` exists, the implementer already ran, so run the report check in 4.0 and go to 4.2; otherwise start at 4.1.
 

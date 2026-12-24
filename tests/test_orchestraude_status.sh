@@ -4,7 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(make_tmp)"
 D="$TMP/docs/orchestraude/feat"
 
-status() { "$ROOT/bin/orchestraude-status" feat --cwd "$TMP"; }
+status() { "$ROOT/scripts/orchestraude-status" feat --cwd "$TMP"; }
 task() { printf -- '---\nid: %s\ndepends_on: []\nstatus: %s\nattempts: 0\n---\n# Task\n' "$1" "$2" > "$D/tasks/$1.md"; }
 
 # The project in this fixture has its own verify script; the placeholder
@@ -14,7 +14,7 @@ mkdir -p "$TMP/scripts" && cp "$ROOT/tests/fixtures/verify-pass.sh" "$TMP/script
 # Walks one feature through the whole flow; each step adds the one file or
 # line that completes the phase, and the status must move on by exactly that.
 assert_eq "next: phase-1 (requirements, gate 1)" "$(status)" "nothing exists yet"
-"$ROOT/bin/orchestraude-init" feat --cwd "$TMP" >/dev/null
+"$ROOT/scripts/orchestraude-init" feat --cwd "$TMP" >/dev/null
 assert_eq "next: phase-1 (requirements, gate 1)" "$(status)" "requirements not approved yet"
 
 printf 'Status: approved (2026-11-10)\n# Requirements: feat\n' > "$D/01-requirements.md"
@@ -76,28 +76,28 @@ assert_eq "next: done" "$(status)" "feature complete"
 
 # A triage with no low findings records gate 4 as skipped; that counts as passed.
 D2="$TMP/docs/orchestraude/other"
-"$ROOT/bin/orchestraude-init" other --cwd "$TMP" >/dev/null
+"$ROOT/scripts/orchestraude-init" other --cwd "$TMP" >/dev/null
 printf 'Status: approved (2026-11-10)\n' > "$D2/01-requirements.md"
 echo "research" > "$D2/02-research.md"
 mkdir -p "$D2/03-design" && echo "design" > "$D2/03-design/README.md"
 echo "plan" > "$D2/04-plan.md"
 printf -- '---\nid: 01-a\nstatus: done\n---\n' > "$D2/tasks/01-a.md"
 printf -- '- gate 2 approved 2026-11-10\n- gate 3 approved 2026-11-10\n- gate 4 skipped 2026-11-10: no low findings\n' > "$D2/gates.md"
-assert_eq "next: phase-5 (documentation)" "$("$ROOT/bin/orchestraude-status" other --cwd "$TMP")" "skipped gate 4 counts as passed"
+assert_eq "next: phase-5 (documentation)" "$("$ROOT/scripts/orchestraude-status" other --cwd "$TMP")" "skipped gate 4 counts as passed"
 
 # A task's state is the status in its frontmatter. The body is the planner's
 # prose and may start a line with the same word.
 printf -- '---\nid: 01-a\nstatus: done\n---\n# Task\n\nstatus: pending until the migration ran\n' > "$D2/tasks/01-a.md"
-assert_eq "next: phase-5 (documentation)" "$("$ROOT/bin/orchestraude-status" other --cwd "$TMP")" "a done task stays done whatever its body says"
+assert_eq "next: phase-5 (documentation)" "$("$ROOT/scripts/orchestraude-status" other --cwd "$TMP")" "a done task stays done whatever its body says"
 printf -- '---\nid: 01-a\nstatus: pending\n---\n# Task\n\nstatus: done once the migration ran\n' > "$D2/tasks/01-a.md"
-assert_eq "next: phase-4 (pending tasks: 1)" "$("$ROOT/bin/orchestraude-status" other --cwd "$TMP")" "a pending task stays pending whatever its body says"
+assert_eq "next: phase-4 (pending tasks: 1)" "$("$ROOT/scripts/orchestraude-status" other --cwd "$TMP")" "a pending task stays pending whatever its body says"
 
 # A variant command records its name in the feature directory. The status
 # repeats on every call which agents that puts on which model, so a resumed
 # or compacted orchestrator still launches them on it.
 D3="$TMP/docs/orchestraude/fab"
-"$ROOT/bin/orchestraude-init" fab --cwd "$TMP" >/dev/null
-variant_status() { "$ROOT/bin/orchestraude-status" fab --cwd "$TMP"; }
+"$ROOT/scripts/orchestraude-init" fab --cwd "$TMP" >/dev/null
+variant_status() { "$ROOT/scripts/orchestraude-status" fab --cwd "$TMP"; }
 NEXT1="next: phase-1 (requirements, gate 1)"
 FABLE="model fable: designer design-reviewer planner"
 SUPER="$(printf '%s\n%s' \
@@ -150,23 +150,23 @@ done
 
 # The same slug rules as orchestraude-init; its test gives the reasons.
 for bad in "Bad Slug" Bad bad_slug -x evidence decisions; do
-  "$ROOT/bin/orchestraude-status" "$bad" --cwd "$TMP" >/dev/null 2>&1
+  "$ROOT/scripts/orchestraude-status" "$bad" --cwd "$TMP" >/dev/null 2>&1
   assert_exit 2 $? "the invalid slug '$bad' exits 2"
 done
-LC_ALL=en_US.UTF-8 "$ROOT/bin/orchestraude-status" UserLogin --cwd "$TMP" >/dev/null 2>&1
+LC_ALL=en_US.UTF-8 "$ROOT/scripts/orchestraude-status" UserLogin --cwd "$TMP" >/dev/null 2>&1
 assert_exit 2 $? "an uppercase slug exits 2 in a UTF-8 locale"
-"$ROOT/bin/orchestraude-status" >/dev/null 2>&1
+"$ROOT/scripts/orchestraude-status" >/dev/null 2>&1
 assert_exit 2 $? "missing slug exits 2"
 
 # While scripts/verify.sh is the placeholder orchestraude-init wrote, every
 # call says so, so the orchestrator can tell the user in any session.
 P="$TMP/newproj"
 mkdir -p "$P"
-"$ROOT/bin/orchestraude-init" feat --cwd "$P" >/dev/null
-assert_eq "$(printf 'next: phase-1 (requirements, gate 1)\nverify: placeholder')" "$("$ROOT/bin/orchestraude-status" feat --cwd "$P")" "the placeholder is reported"
+"$ROOT/scripts/orchestraude-init" feat --cwd "$P" >/dev/null
+assert_eq "$(printf 'next: phase-1 (requirements, gate 1)\nverify: placeholder')" "$("$ROOT/scripts/orchestraude-status" feat --cwd "$P")" "the placeholder is reported"
 echo fable > "$P/docs/orchestraude/feat/variant"
-assert_eq "$(printf '%s\n%s\nverify: placeholder' "$NEXT1" "$FABLE")" "$("$ROOT/bin/orchestraude-status" feat --cwd "$P")" "it is reported after the model lines"
+assert_eq "$(printf '%s\n%s\nverify: placeholder' "$NEXT1" "$FABLE")" "$("$ROOT/scripts/orchestraude-status" feat --cwd "$P")" "it is reported after the model lines"
 cp "$ROOT/tests/fixtures/verify-pass.sh" "$P/scripts/verify.sh"
-assert_eq "$(printf '%s\n%s' "$NEXT1" "$FABLE")" "$("$ROOT/bin/orchestraude-status" feat --cwd "$P")" "a replaced script is no longer reported"
+assert_eq "$(printf '%s\n%s' "$NEXT1" "$FABLE")" "$("$ROOT/scripts/orchestraude-status" feat --cwd "$P")" "a replaced script is no longer reported"
 
 test_summary

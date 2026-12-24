@@ -13,7 +13,7 @@ Talk to the user in the user's language. The requirements document itself is wri
 
 ## Procedure
 
-1. Run `orchestraude-init $slug` and open `docs/orchestraude/$slug/01-requirements.md`. If it already has content, continue from there.
+1. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/orchestraude-init" $slug` and open `docs/orchestraude/$slug/01-requirements.md`. If it already has content, continue from there.
 2. From the user's initial request, fill every section of the template you can (background and goal, scope, functional and non-functional requirements, acceptance criteria). Mark anything you inferred with `(to confirm)`.
 3. Ask **one question per message**. Use AskUserQuestion when the answer is a choice, with 3 or 4 options. Priority order:
    1. Unclear purpose (whose problem, which problem)

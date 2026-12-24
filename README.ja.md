@@ -57,22 +57,24 @@ claude --plugin-dir /path/to/orchestraude
 
 | パス | 役割 |
 |---|---|
-| `bin/orchestraude-preflight` | 作業を始める前に前提条件（jq、git リポジトリ、verify スクリプトがあれば実行できること）を確認します |
-| `bin/orchestraude-status` | 機能のファイルから次の手順を表示します。開始、再開、現在地の確認に使います |
-| `bin/orchestraude-verify` | verify ゲート。`scripts/verify.sh` を実行してログを残します |
-| `bin/orchestraude-report-check` | implementer のレポートをスキーマで検証し、ステータスを表示します |
-| `bin/orchestraude-report-clear` | implementer を再実行する前に古いレポートを消します。レポートを書かずに終わった実行を見逃さないためです。`rm` を使わずコマンドにしているのは、`rm` のたびに確認を求めるセッションでも止まらないようにするためです |
-| `bin/orchestraude-task` | タスクファイルの記録を管理します。タスクを完了にするか、修正回数を数えて（5 回でユーザーの判断を仰ぎます）History に記録します |
-| `bin/orchestraude-round` | タスクの次のレビューラウンドと、その残り（新しいラウンド、まだ書いていないレビュアー、レビュー済みで未マージ）をファイルから求めて表示します。再開したタスクがラウンドを繰り返したり飛ばしたりしないようにするためです |
-| `bin/orchestraude-findings-merge` | レビューの指摘をまとめ、重大度のしきい値で絞り込みます |
-| `bin/orchestraude-findings-history` | タスクの指摘履歴に追記します。追記するのは、ラウンドごとにまとめた指摘と、修正後に implementer が書いた要約です。履歴は次のラウンド以降のレビュアーが読みます。同じラウンドを記録するのは一度だけです。`orchestraude-round` が、その見出しを「このラウンドを implementer に渡した」という印として読むためです |
-| `bin/orchestraude-findings-triage` | 機能の全タスクに残った low 指摘を、トリアージエージェントが分類する前に決まった手順でまとめます。別々のレビュアーが同じ箇所に出した指摘は統合せず関連付けるので、どれも失われません |
-| `bin/orchestraude-init` | `docs/orchestraude/` の構成を作ります。verify スクリプトがないプロジェクトには、必ず失敗する仮の `scripts/verify.sh` を置きます |
-| `bin/orchestraude-snapshot` | 作業ツリーをコミットオブジェクトとして保存します。これにより、各レビューラウンドはタスクの変更（1 回目）または修正（2 回目以降）だけを diff します |
+| `scripts/orchestraude-preflight` | 作業を始める前に前提条件（jq、git リポジトリ、verify スクリプトがあれば実行できること）を確認します |
+| `scripts/orchestraude-status` | 機能のファイルから次の手順を表示します。開始、再開、現在地の確認に使います |
+| `scripts/orchestraude-verify` | verify ゲート。対象プロジェクトの `scripts/verify.sh` を実行してログを残します |
+| `scripts/orchestraude-report-check` | implementer のレポートをスキーマで検証し、ステータスを表示します |
+| `scripts/orchestraude-report-clear` | implementer を再実行する前に古いレポートを消します。レポートを書かずに終わった実行を見逃さないためです。`rm` を使わずコマンドにしているのは、`rm` のたびに確認を求めるセッションでも止まらないようにするためです |
+| `scripts/orchestraude-task` | タスクファイルの記録を管理します。タスクを完了にするか、修正回数を数えて（5 回でユーザーの判断を仰ぎます）History に記録します |
+| `scripts/orchestraude-round` | タスクの次のレビューラウンドと、その残り（新しいラウンド、まだ書いていないレビュアー、レビュー済みで未マージ）をファイルから求めて表示します。再開したタスクがラウンドを繰り返したり飛ばしたりしないようにするためです |
+| `scripts/orchestraude-findings-merge` | レビューの指摘をまとめ、重大度のしきい値で絞り込みます |
+| `scripts/orchestraude-findings-history` | タスクの指摘履歴に追記します。追記するのは、ラウンドごとにまとめた指摘と、修正後に implementer が書いた要約です。履歴は次のラウンド以降のレビュアーが読みます。同じラウンドを記録するのは一度だけです。`orchestraude-round` が、その見出しを「このラウンドを implementer に渡した」という印として読むためです |
+| `scripts/orchestraude-findings-triage` | 機能の全タスクに残った low 指摘を、トリアージエージェントが分類する前に決まった手順でまとめます。別々のレビュアーが同じ箇所に出した指摘は統合せず関連付けるので、どれも失われません |
+| `scripts/orchestraude-init` | 対象プロジェクトに `docs/orchestraude/` の構成を作ります。verify スクリプトがないプロジェクトには、必ず失敗する仮の `scripts/verify.sh` を置きます |
+| `scripts/orchestraude-snapshot` | 作業ツリーをコミットオブジェクトとして保存します。これにより、各レビューラウンドはタスクの変更（1 回目）または修正（2 回目以降）だけを diff します |
 | `agents/` | researcher、designer、design-reviewer、planner、implementer、reviewer-{quality,security,spec,tests}、security-auditor、triage、doc-writer |
 | `skills/` | orchestrate（全体の流れ）、orchestrate-fable（設計系の役割を Fable 5.2 で動かす同じ流れ）、orchestrate-super（すべての役割を 1 段上のモデルで動かす同じ流れ）、define-requirements（対話）、record-evidence（記録のルール）、review-rules（4 つのレビュアーとセキュリティ監査が共有する指摘の形式、重大度の基準、2 回目以降のレビュー方法）、human-facing-output（README、changelog、ドキュメント、UI の文言など人が読むもののルール。ドキュメントの言語と日本語の書き方も含みます。implementer と doc-writer が読み込みます） |
 | `templates/` | 成果物のテンプレート |
 | `schemas/` | 指摘とレポートの JSON Schema |
+
+コマンドは `scripts/` に置き、スキルからパスを指定して実行します。Claude Code が PATH に追加する `bin/` に置いていないのは、トップレベルに `bin/` があるプラグインを claude.ai がインストールできないためです。
 
 成果物は対象プロジェクトの `docs/orchestraude/` 配下に置かれます。evidence（記録した外部の事実）と decision（記録した設計上の判断）は、機能をまたいで蓄積されます。
 

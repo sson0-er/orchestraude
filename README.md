@@ -57,22 +57,24 @@ The plan you approved can still change while the tasks run. Ask the orchestrator
 
 | Path | Role |
 |---|---|
-| `bin/orchestraude-preflight` | Checks the prerequisites (jq, git repository, a verify script that can run if there is one) before any work starts |
-| `bin/orchestraude-status` | Prints the next step of a feature from its files, to start, resume or re-orient |
-| `bin/orchestraude-verify` | Verify gate: runs `scripts/verify.sh` and keeps the log |
-| `bin/orchestraude-report-check` | Validates an implementer report against the schema and prints its status |
-| `bin/orchestraude-report-clear` | Deletes a task's old implementer report before the implementer runs again, so a run that writes none is caught; a command instead of `rm` so sessions that ask before every `rm` are not interrupted |
-| `bin/orchestraude-task` | Keeps a task file's bookkeeping: marks the task done, or counts a fix attempt (five before the user decides) and logs it under History |
-| `bin/orchestraude-round` | Prints which review round of a task is next and what is left of it (a new round, reviewers that have not written yet, or a reviewed round that was never merged), so a resumed task neither repeats a round nor skips one |
-| `bin/orchestraude-findings-merge` | Merges review findings and applies a severity threshold |
-| `bin/orchestraude-findings-history` | Appends to a task's findings history, which the reviewers of later rounds read: the merged findings of a round, and the implementer's summary after its fix. A round is recorded only once, because `orchestraude-round` reads its heading as the mark that the round went to the implementer |
-| `bin/orchestraude-findings-triage` | Merges leftover low findings across all tasks of a feature, deterministically, before the triage agent classifies them; items that different reviewers reported at the same place are linked, not merged, so none is dropped |
-| `bin/orchestraude-init` | Creates the `docs/orchestraude/` layout, and a failing placeholder `scripts/verify.sh` when the project has no verify script |
-| `bin/orchestraude-snapshot` | Snapshots the working tree as a commit object so each review round diffs only the task's change (round 1) or the fix (later rounds) |
+| `scripts/orchestraude-preflight` | Checks the prerequisites (jq, git repository, a verify script that can run if there is one) before any work starts |
+| `scripts/orchestraude-status` | Prints the next step of a feature from its files, to start, resume or re-orient |
+| `scripts/orchestraude-verify` | Verify gate: runs the target project's `scripts/verify.sh` and keeps the log |
+| `scripts/orchestraude-report-check` | Validates an implementer report against the schema and prints its status |
+| `scripts/orchestraude-report-clear` | Deletes a task's old implementer report before the implementer runs again, so a run that writes none is caught; a command instead of `rm` so sessions that ask before every `rm` are not interrupted |
+| `scripts/orchestraude-task` | Keeps a task file's bookkeeping: marks the task done, or counts a fix attempt (five before the user decides) and logs it under History |
+| `scripts/orchestraude-round` | Prints which review round of a task is next and what is left of it (a new round, reviewers that have not written yet, or a reviewed round that was never merged), so a resumed task neither repeats a round nor skips one |
+| `scripts/orchestraude-findings-merge` | Merges review findings and applies a severity threshold |
+| `scripts/orchestraude-findings-history` | Appends to a task's findings history, which the reviewers of later rounds read: the merged findings of a round, and the implementer's summary after its fix. A round is recorded only once, because `orchestraude-round` reads its heading as the mark that the round went to the implementer |
+| `scripts/orchestraude-findings-triage` | Merges leftover low findings across all tasks of a feature, deterministically, before the triage agent classifies them; items that different reviewers reported at the same place are linked, not merged, so none is dropped |
+| `scripts/orchestraude-init` | Creates the `docs/orchestraude/` layout in the target project, and a failing placeholder `scripts/verify.sh` there when it has no verify script |
+| `scripts/orchestraude-snapshot` | Snapshots the working tree as a commit object so each review round diffs only the task's change (round 1) or the fix (later rounds) |
 | `agents/` | researcher, designer, design-reviewer, planner, implementer, reviewer-{quality,security,spec,tests}, security-auditor, triage, doc-writer |
 | `skills/` | orchestrate (full flow), orchestrate-fable (the same flow with the design roles on Fable 5.2), orchestrate-super (the same flow with every role one model up), define-requirements (interactive), record-evidence (recording rules), review-rules (findings shape, severity calibration and later rounds, shared by the four reviewers and the security auditor), human-facing-output (rules for README, changelog, docs and UI text that people read, including the documentation language and Japanese writing; preloaded by the implementer and doc-writer) |
 | `templates/` | Artifact templates |
 | `schemas/` | JSON Schemas for findings and reports |
+
+The commands are in `scripts/` and the skills run them by path. They are not in `bin/`, which Claude Code would put on PATH, because claude.ai does not install a plugin that has a top-level `bin/`.
 
 Artifacts live under `docs/orchestraude/` in the target project. Evidence (recorded external facts) and decisions (recorded design choices) accumulate across features.
 
