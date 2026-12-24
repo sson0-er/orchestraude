@@ -21,6 +21,11 @@
 # "task" and "finish" take their record back, so the step is still open and a
 # resumed feature comes here again instead of leaving the change uncommitted.
 #
+# A step's change is everything that changed in the repository meanwhile, so in
+# a project without a complete .gitignore it can hold dependencies, build output
+# or a .env. Files outside docs/orchestraude that a commit adds are therefore
+# listed after it, as "added: <path>", at most 30 of them and then their number.
+#
 # Exit 0 committed, or nothing to commit; 1 not committed; 2 usage.
 set -eu -o pipefail
 
@@ -70,6 +75,8 @@ feature="docs/orchestraude/$slug"
 [ -z "$record" ] || [ -f "$record" ] || { echo "file not found: $record" >&2; exit 2; }
 
 top="$(git rev-parse --show-toplevel)" || refuse "not a git repository"
+# A commit on no branch is lost from sight at the next checkout.
+git symbolic-ref -q HEAD >/dev/null || refuse "no branch is checked out (detached HEAD)"
 # A commit made now would become part of the operation the user has open.
 for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
   [ ! -e "$(git rev-parse --git-path "$f")" ] || refuse "a merge, rebase, cherry-pick or revert is in progress"
@@ -139,3 +146,7 @@ recorded=0
 (cd "$top" && git diff-tree -r -z --root --no-commit-id --name-only HEAD | xargs -0 git --literal-pathspecs reset -q HEAD --) \
   || echo "committed, but the staging area could not be refreshed: run git reset" >&2
 git log -1 --format='committed %h %s'
+git -c core.quotePath=false diff-tree -r --root --no-commit-id --no-renames --name-only --diff-filter=A HEAD |
+  awk '/(^|\/)docs\/orchestraude\// { next }
+       ++n <= 30 { print "added: " $0 }
+       END { if (n > 30) print "added: " n - 30 " more files" }'

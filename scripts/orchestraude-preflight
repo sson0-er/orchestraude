@@ -22,6 +22,10 @@ miss() { echo "missing: $1"; missing=1; }
 command -v jq >/dev/null 2>&1 || miss "jq (validates and merges reports and findings)"
 [ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = "true" ] \
   || miss "a git repository (review rounds diff snapshots of the working tree)"
+# Commits go to the branch that is checked out; without one they would be lost
+# from sight at the next checkout. An unborn branch is fine.
+branch="$(git symbolic-ref -q --short HEAD 2>/dev/null)" \
+  || miss "a checked-out branch for the commits (HEAD is detached)"
 # Every gate and task ends in a commit, which git refuses without an identity.
 git var GIT_COMMITTER_IDENT >/dev/null 2>&1 \
   || miss "a git identity for the commits (git config user.name and user.email)"
@@ -32,5 +36,5 @@ if [ -e scripts/verify.sh ] && [ ! -x scripts/verify.sh ]; then
   miss "an executable verify script: scripts/verify.sh"
 fi
 
-[ "$missing" -eq 0 ] && echo "preflight ok"
+[ "$missing" -eq 0 ] && echo "preflight ok, commits go to branch: $branch"
 exit "$missing"
