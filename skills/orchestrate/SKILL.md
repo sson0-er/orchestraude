@@ -19,7 +19,7 @@ You are the orchestrator (parent). You never research, design, implement or revi
 
 Talk to the user in the user's language. Artifacts under `docs/orchestraude/` are written in English. When the user asks for a documentation language, write it in the Documentation language line of `01-requirements.md`.
 
-Do not read the children's deliverables. You read only: a child's final message (short; each agent file sets its length), the task table in `04-plan.md`, the Open questions section of `03-design/questions.md`, the counts line of `*.findings.md`, the finding titles in `03-design-review.md`, the status line `orchestraude-report-check` prints, `open_questions` and the `summary` field of `report.json`, the frontmatter of `tasks/<task>.md`, `$T.base.snapshot` and `$T.round-*.snapshot` (one line each), `05-low-findings-triage.md` in full (it is a summary artifact), and `docs/orchestraude/review-policy.md` (which you append to). The history file is for reviewers, not for you. For evidence you read `INDEX.md` only.
+Do not read the children's deliverables. You read only: a child's final message, the task table in `04-plan.md`, the Open questions section of `03-design/questions.md`, the counts line of `*.findings.md`, the finding titles in `03-design-review.md`, the status line `orchestraude-report-check` prints, `open_questions` and the `summary` field of `report.json`, the frontmatter of `tasks/<task>.md`, `$T.base.snapshot` and `$T.round-*.snapshot` (one line each), `05-low-findings-triage.md` in full (it is a summary artifact), and `docs/orchestraude/review-policy.md` (which you append to). The history file is for reviewers, not for you. For evidence you read `INDEX.md` only.
 
 What you send a child is the text this skill gives for it, with the placeholders filled in. Whatever else children must know (an instruction from the user, a decision, a known problem and where it is handled) is a line you append to `docs/orchestraude/$slug/notes.md`; every child reads that file before it starts.
 
@@ -50,6 +50,8 @@ If `orchestraude-preflight` exits 1, a prerequisite is missing: show the user it
 - `phase-4.8`, `phase-4.9`, `phase-5`: read `${CLAUDE_SKILL_DIR}/phase-4.8-to-5.md` and follow it.
 
 A further line `verify: placeholder` means the project had no verify script: `orchestraude-init` wrote one that fails until the plan's first task replaces it. Tell the user once.
+
+For lines `model <name>: <agents>`, set the Agent tool's `model` to `<name>` every time you launch one of those agents. For any other agent pass no `model`.
 
 Whenever you are unsure where the feature stands, for example after your context was compacted, run `orchestraude-status $slug` again and re-read the phase file it points to before acting.
 
@@ -146,4 +148,4 @@ When the fix run ends, apply 4.0 first. Then, when the fix was triggered by revi
 
 ### 4.5 Task done
 
-Mark the task done with `orchestraude-task done $T.md` and move to the next task. When no task is left, run `orchestraude-status $slug` and go where it points in `${CLAUDE_SKILL_DIR}/phase-4.8-to-5.md`: Phase 4.8, or Phase 5 when gate 4 is already on record (these were follow-up tasks).
+Mark the task done with `orchestraude-task done $T.md` and move to the next task. When no task is left, run `orchestraude-status $slug` and go where it points in `${CLAUDE_SKILL_DIR}/phase-4.8-to-5.md`.
