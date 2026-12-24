@@ -100,7 +100,7 @@ Each agent sets its model and effort in its frontmatter; `tests/test_frontmatter
 
 runs the same flow with designer, design-reviewer and planner on Fable 5.2 instead of Opus 5.6, at the same effort. Every other role keeps the model in the table. Only the user can start it; Claude never picks it on its own.
 
-The choice is stored in `docs/orchestraude/<feature-slug>/design-model` and holds for the life of the feature: resuming with either command keeps the design roles on Fable. Delete that file to go back to Opus.
+The choice is stored in `docs/orchestraude/<feature-slug>/variant` and holds for the life of the feature: resuming with either command keeps the design roles on Fable. Delete that file to go back to Opus. A feature that an earlier version of the Fable command started keeps the choice in `design-model` in the same directory; that file is still read when `variant` is missing, so delete it too.
 
 ## Tests
 

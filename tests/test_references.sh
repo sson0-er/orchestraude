@@ -58,13 +58,17 @@ for skill in "$ROOT"/skills/*/SKILL.md; do
   done
 done
 
-# Every skill file that launches a design role must carry the design-model
-# rule; without it the Fable variant would fall back to the default model there.
-design_files="$(grep -rlE 'orchestraude:(designer|design-reviewer|planner)' "$ROOT/skills")"
-[ -n "$design_files" ] && pass || fail "at least one skill file launches a design role"
-for f in $design_files; do
-  grep -q 'design-model: fable' "$f" && pass || fail "${f#$ROOT/} launches a design role but lacks the design-model rule"
+# In a variant of the flow, orchestraude-status prints `model` lines and the
+# orchestrator sets the Agent tool's model from them. It does so only where a
+# rule tells it to, so every skill file that launches an agent must carry the
+# rule; in a file without it the agents would run on their own models.
+agents="$(ls "$ROOT"/agents/*.md | sed -e 's#.*/##' -e 's#\.md$##' | tr '\n' '|')"
+launch_files="$(grep -rlE "orchestraude:(${agents%|})" "$ROOT/skills")"
+[ -n "$launch_files" ] && pass || fail "at least one skill file launches an agent"
+for f in $launch_files; do
+  grep -qF '`model <name>: <agents>`' "$f" && pass || fail "${f#$ROOT/} launches an agent but lacks the rule about the model lines"
 done
+assert_contains "$launch_files" "skills/orchestrate/SKILL.md" "the task loop is among the files checked for the rule"
 
 # The documentation language is recorded by the requirements skills and read by
 # the doc-writer through human-facing-output, all by the same line name.

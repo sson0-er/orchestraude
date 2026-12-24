@@ -92,15 +92,41 @@ assert_eq "next: phase-5 (documentation)" "$("$ROOT/bin/orchestraude-status" oth
 printf -- '---\nid: 01-a\nstatus: pending\n---\n# Task\n\nstatus: done once the migration ran\n' > "$D2/tasks/01-a.md"
 assert_eq "next: phase-4 (pending tasks: 1)" "$("$ROOT/bin/orchestraude-status" other --cwd "$TMP")" "a pending task stays pending whatever its body says"
 
-# The Fable variant records its choice in the feature directory. The status
-# repeats it on every call, so a resumed or compacted orchestrator still
-# launches the design roles on that model.
+# A variant command records its name in the feature directory. The status
+# repeats on every call which agents that puts on which model, so a resumed
+# or compacted orchestrator still launches them on it.
 D3="$TMP/docs/orchestraude/fab"
 "$ROOT/bin/orchestraude-init" fab --cwd "$TMP" >/dev/null
-echo "fable" > "$D3/design-model"
-assert_eq "$(printf 'next: phase-1 (requirements, gate 1)\ndesign-model: fable')" "$("$ROOT/bin/orchestraude-status" fab --cwd "$TMP")" "a recorded design model is reported after the next step"
-echo "something-else" > "$D3/design-model"
-assert_eq "next: phase-1 (requirements, gate 1)" "$("$ROOT/bin/orchestraude-status" fab --cwd "$TMP")" "an unknown design model is not reported"
+variant_status() { "$ROOT/bin/orchestraude-status" fab --cwd "$TMP"; }
+NEXT1="next: phase-1 (requirements, gate 1)"
+FABLE="model fable: designer design-reviewer planner"
+
+# Before the variant file existed, the Fable variant recorded its choice in
+# design-model. A feature started then has only that file.
+echo fable > "$D3/design-model"
+assert_eq "$(printf '%s\n%s' "$NEXT1" "$FABLE")" "$(variant_status)" "a feature started by the earlier Fable variant keeps its design roles on fable"
+echo something-else > "$D3/design-model"
+assert_eq "$NEXT1" "$(variant_status)" "an unknown earlier record is not reported"
+
+echo fable > "$D3/variant"
+assert_eq "$(printf '%s\n%s' "$NEXT1" "$FABLE")" "$(variant_status)" "the Fable variant puts the design roles on fable, after the next step"
+echo something-else > "$D3/variant"
+echo fable > "$D3/design-model"
+assert_eq "$NEXT1" "$(variant_status)" "an unknown variant is not reported, whatever the earlier record says"
+
+# Each variant command writes its name into the variant file. For a name the
+# status does not know it prints no model line, and the feature would run on
+# the default models without any error. A misspelled agent name would do the
+# same to that one agent.
+for skill in "$ROOT"/skills/orchestrate-*/SKILL.md; do
+  name="$(sed -n 's/.*echo \([a-z]*\) > docs\/orchestraude\/\$slug\/variant.*/\1/p' "$skill")"
+  echo "$name" > "$D3/variant"
+  named="$(variant_status | awk '$1=="model"{for(i=3;i<=NF;i++) print $i}')"
+  [ -n "$named" ] && pass || fail "${skill#$ROOT/} records the variant \"$name\", for which orchestraude-status prints no model line"
+  for agent in $named; do
+    assert_file_exists "$ROOT/agents/$agent.md" "the variant \"$name\" names the agent $agent"
+  done
+done
 
 # The same slug rules as orchestraude-init; its test gives the reasons.
 for bad in "Bad Slug" Bad bad_slug -x evidence decisions; do
@@ -118,9 +144,9 @@ P="$TMP/newproj"
 mkdir -p "$P"
 "$ROOT/bin/orchestraude-init" feat --cwd "$P" >/dev/null
 assert_eq "$(printf 'next: phase-1 (requirements, gate 1)\nverify: placeholder')" "$("$ROOT/bin/orchestraude-status" feat --cwd "$P")" "the placeholder is reported"
-echo fable > "$P/docs/orchestraude/feat/design-model"
-assert_eq "$(printf 'next: phase-1 (requirements, gate 1)\ndesign-model: fable\nverify: placeholder')" "$("$ROOT/bin/orchestraude-status" feat --cwd "$P")" "it is reported after the design model"
+echo fable > "$P/docs/orchestraude/feat/variant"
+assert_eq "$(printf '%s\n%s\nverify: placeholder' "$NEXT1" "$FABLE")" "$("$ROOT/bin/orchestraude-status" feat --cwd "$P")" "it is reported after the model lines"
 cp "$ROOT/tests/fixtures/verify-pass.sh" "$P/scripts/verify.sh"
-assert_eq "$(printf 'next: phase-1 (requirements, gate 1)\ndesign-model: fable')" "$("$ROOT/bin/orchestraude-status" feat --cwd "$P")" "a replaced script is no longer reported"
+assert_eq "$(printf '%s\n%s' "$NEXT1" "$FABLE")" "$("$ROOT/bin/orchestraude-status" feat --cwd "$P")" "a replaced script is no longer reported"
 
 test_summary

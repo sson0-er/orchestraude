@@ -100,7 +100,7 @@ claude --plugin-dir /path/to/orchestraude
 
 同じ流れを、designer、design-reviewer、planner だけ Opus 5.6 の代わりに Fable 5.2 で、同じ effort のまま動かします。ほかの役割は表のとおりのモデルです。開始できるのはユーザーだけで、Claude が自分で選ぶことはありません。
 
-この選択は `docs/orchestraude/<feature-slug>/design-model` に保存され、その機能が終わるまで有効です。どちらのコマンドで再開しても、設計系の役割は Fable のままです。Opus に戻すにはこのファイルを削除します。
+この選択は `docs/orchestraude/<feature-slug>/variant` に保存され、その機能が終わるまで有効です。どちらのコマンドで再開しても、設計系の役割は Fable のままです。Opus に戻すにはこのファイルを削除します。以前の版の Fable コマンドで始めた機能では、同じディレクトリの `design-model` に記録されています。`variant` がないときはこちらが読まれるので、`design-model` も削除してください。
 
 ## テスト
 

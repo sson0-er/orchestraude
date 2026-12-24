@@ -2,7 +2,7 @@
 
 Part of the orchestrate skill; its role and escalation rules apply. `$slug` is the feature slug given to that skill.
 
-Design model: when `orchestraude-status $slug` also prints `design-model: fable`, set the Agent tool's `model` to `fable` every time you launch `orchestraude:designer` or `orchestraude:planner`. Without that line pass no `model`: each agent's definition decides.
+Models: when `orchestraude-status $slug` also prints lines of the form `model <name>: <agents>`, set the Agent tool's `model` to `<name>` every time you launch one of those agents. For an agent on no such line pass no `model`: its definition decides.
 
 The user approved the task table at gate 3, so a change to it is the user's decision: a task to add, or a task that is not done to revise. A request from the user is that decision. When you see the need yourself (a problem the task it was found in cannot fix within its scope, a task definition that turned out wrong), ask first, and put into the question what would be added or revised, where it runs and why.
 

@@ -6,8 +6,8 @@
 # gates 2 to 4 and completion are lines the orchestrator appends to gates.md.
 # The security audit counts as done once 05-audit-findings.md exists: it is
 # merged only after every auditor has written its findings.
-# Further lines name the design model when the feature recorded one, and say
-# when the project's verify script is still the placeholder.
+# Further lines name the agents a variant of the flow runs on another model,
+# and say when the project's verify script is still the placeholder.
 set -eu
 
 usage() { echo "Usage: orchestraude-status <feature-slug> [--cwd DIR]" >&2; exit 2; }
@@ -73,12 +73,18 @@ else
   echo "next: done"
 fi
 
-# A feature started with the Fable variant keeps its design roles on that
-# model for its whole life. Repeating the choice on every call is what lets
-# a resumed or compacted orchestrator still apply it.
-if [ "$(head -n 1 "$d/design-model" 2>/dev/null)" = "fable" ]; then
-  echo "design-model: fable"
-fi
+# A feature started with a variant command runs some agents on a model other
+# than the one their definition names, for its whole life. The orchestrator
+# sets the model each time it launches an agent, so every call repeats which
+# agents get which model: that is what lets a resumed or compacted
+# orchestrator still apply it.
+# Before the variant file existed, the Fable variant recorded its choice in
+# design-model; a feature started then has only that file.
+if [ -e "$d/variant" ]; then record="$d/variant"; else record="$d/design-model"; fi
+case "$(head -n 1 "$record" 2>/dev/null)" in
+  fable)
+    echo "model fable: designer design-reviewer planner" ;;
+esac
 
 # orchestraude-init writes a failing placeholder when the project has no
 # verify script. It is reported on every call, not once at creation, so the
