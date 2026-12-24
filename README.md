@@ -44,19 +44,106 @@ From the target project root, inside a Claude Code session:
 
 Plugin skills are always namespaced with the plugin name, so the short form `/orchestrate` does not exist.
 
-The documentation follows the language of the project's existing docs. To have it written in another language, say so at any point during the run (for example, "write the docs in Japanese"); the language is recorded in the requirements, and a document already in another language gets a separate version, such as `README.ja.md`, linked from the original.
+### The flow
 
-The flow is: requirements (interactive), research, design, design review, plan, then per task implementation, verify gate, four parallel reviews and a bounded fix loop, then a security audit, then a low-findings triage, then documentation. It stops for explicit approval after requirements, after design, after the plan, and after the triage (four gates). The security audit runs one auditor per design component over the whole system, for vulnerabilities that no single task's diff shows, and tries to reproduce each high and medium finding. Those findings are not fixed automatically: you choose which to fix at the last gate, together with the triage. At the design gate you can have the designer fix the low findings of the design review before you approve; left in, they tend to come back as review findings in the code.
+It stops at each "approval" and waits for your explicit approval.
 
-Running the same command again resumes an interrupted feature, also from a new session: `orchestraude-status` reads where the feature stands from the files under `docs/orchestraude/<feature-slug>/`, including the gate approvals recorded in `gates.md`.
+1. Requirements (interactive) → **approval 1**
+2. Research, design, design review → **approval 2**
+3. Plan → **approval 3**
+4. Per task: implementation, verify gate, four parallel reviews and a bounded fix loop
+5. Security audit, low-findings triage → **approval 4**
+6. Documentation
 
-Every step you can go back to is a commit on the branch you have checked out: one when you approve a gate, one when a task has passed its reviews, and one for the documentation at the end. So create a branch before you start if you do not want them on the current one. Nothing is pushed. A gate's commit holds the feature's files under `docs/orchestraude/`, a task's commit also holds what the task changed. Changes you had made before a task started stay out of its commit, staged or not, unless the task edits the same file; that file is then committed as a whole. Whatever changes in the repository while a task runs counts as the task's change, including untracked files your `.gitignore` does not cover, so ignore dependencies, build output and secrets before you start; the orchestrator is told which files a commit added and asks you about those that do not belong there. The messages follow your project's commit convention, and an `Orchestraude-Step: <feature-slug>/<step>` trailer names the step. Your commit hooks run; when one refuses a commit, the task stays open and the orchestrator goes back to the implementer or asks you. Snapshot files and verify logs are left out by `docs/orchestraude/.gitignore`, which you can edit. The committed files include the security findings, also those you decided at gate 4 not to fix, with their location and how to reproduce them: think of that before you push to a public repository. To commit only the code, ignore `docs/orchestraude` in your project's own `.gitignore`.
+**At the design approval (approval 2)** you can have the designer fix the low findings of the design review before you approve. Left in, they tend to come back as review findings in the code.
 
-Each task is implemented by one `implementer` subagent, and every fix round continues that same agent, so it fixes with the context of its own implementation. The orchestrator does not read the deliverables. It decides the next step from exit codes, the counts line of each findings file and the subagents' short final messages, so a long feature does not fill your session's context.
+**The security audit** runs one auditor per design component over the whole system, for vulnerabilities that no single task's diff shows. It tries to reproduce each high and medium finding.
 
-A subagent does not see your conversation with the orchestrator: it starts from its task and the feature's files. What it must also know (an instruction you gave during the run, a decision, a known problem and where it is handled) the orchestrator writes into `docs/orchestraude/<feature-slug>/notes.md`, one line per note, and every subagent reads that file before it starts. You can add lines to it yourself.
+The audit's findings are not fixed automatically. You choose which to fix at approval 4, together with the triage.
 
-The plan you approved can still change while the tasks run. Ask the orchestrator to add a task, or to revise one that is not done: the planner makes the change, and you are shown the new and changed rows of the task table. An added task takes the number of the task it follows plus a letter (`05a-<name>`), so no existing task is renumbered. A done task is not revised; what must change in its result becomes a new task. A new task runs after the task in progress at the earliest, because a task run in between would show up in that task's review as its own change. A request that adds a requirement goes to the designer first and becomes a task after that. When a task cannot fix a problem within its scope, the orchestrator proposes such a change itself and asks you before it makes it. Removing a task is not covered.
+### Interrupting and resuming
+
+Running the same command again resumes an interrupted feature, also from a new session.
+
+`orchestraude-status` reads where the feature stands from the files under `docs/orchestraude/<feature-slug>/`, including the approvals recorded in `gates.md`.
+
+### Documentation language
+
+The documentation follows the language of the project's existing docs.
+
+To have it written in another language, say so at any point during the run (for example, "write the docs in Japanese"). The language is recorded in the requirements.
+
+A document that already exists in another language is not rewritten. It gets a separate version, such as `README.ja.md`, linked from the original.
+
+### Commits
+
+Each of these steps makes one commit on the branch you have checked out. Nothing is pushed.
+
+| Step | What the commit holds |
+|---|---|
+| You approve a gate | The feature's files under `docs/orchestraude/` |
+| A task has passed its reviews | The same, plus what the task changed |
+| The documentation is updated at the end | The feature's files and the updated documentation |
+
+#### Before you start
+
+- **Branch**: create a branch first if you do not want the commits on the current one.
+- **`.gitignore`**: ignore dependencies, build output and secrets first. Untracked files that your `.gitignore` does not cover are committed too.
+
+#### What counts as a task's change
+
+- Whatever changes in the repository while a task runs counts as that task's change.
+- Changes you had made before the task started stay out of its commit, staged or not. If the task edits the same file, though, that file is committed as a whole.
+- The orchestrator is told which files a commit added, and asks you about those that do not belong in the history.
+
+#### Messages and hooks
+
+The messages follow your project's commit convention. An `Orchestraude-Step: <feature-slug>/<step>` trailer names the step.
+
+Your commit hooks run. When one refuses a commit, the task stays open and the orchestrator goes back to the implementer or asks you.
+
+#### Before you push to a public repository
+
+The committed files include the security findings. Those you decided at approval 4 not to fix are there too, with their location and how to reproduce them, so check them before you push.
+
+To commit only the code, ignore `docs/orchestraude` in your project's own `.gitignore`.
+
+Snapshot files and verify logs are already left out by `docs/orchestraude/.gitignore`, which you can edit.
+
+### Changing the plan during a run
+
+The plan you approved can still change while the tasks run. Ask the orchestrator for one of these:
+
+- add a task
+- revise a task that is not done
+
+The planner makes the change, and you are shown the new and changed rows of the task table. These rules apply:
+
+- **Task ids**: an added task takes the number of the task it follows plus a letter (`05a-<name>`), so no existing task is renumbered.
+- **Done tasks**: they are not revised. What must change in their result becomes a new task.
+- **Order**: a new task runs after the task in progress at the earliest, because a task run in between would show up in that task's review as its own change.
+- **New requirements**: a request that adds a requirement goes to the designer first and becomes a task after that.
+- **Removing a task**: not supported.
+
+When a task cannot fix a problem within its scope, the orchestrator proposes such a change itself and asks you before it makes it.
+
+### How the subagents work
+
+Each task is implemented by one `implementer` subagent, and every fix round continues that same agent, so it fixes with the context of its own implementation.
+
+The orchestrator does not read the deliverables. It decides the next step from exit codes, the counts line of each findings file and the subagents' short final messages, so a long feature does not fill your session's context.
+
+#### What a subagent knows
+
+A subagent does not see your conversation with the orchestrator. It starts from its task and the feature's files.
+
+What it must also know, the orchestrator writes into `docs/orchestraude/<feature-slug>/notes.md`, one line per note, and every subagent reads that file before it starts. For example:
+
+- an instruction you gave during the run
+- a decision
+- a known problem and where it is handled
+
+You can add lines to it yourself.
 
 ## Layout
 
