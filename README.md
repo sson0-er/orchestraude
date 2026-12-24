@@ -4,6 +4,8 @@ English | [日本語](README.ja.md)
 
 A Claude Code plugin that takes a feature from requirements to reviewed code and updated docs. Your Claude Code session acts as the orchestrator and hands each step (research, design, design review, planning, implementation, review) to a role-specific subagent on Opus 5.6 or Sonnet 5.6, stopping for your approval at four points.
 
+![A 56-second intro: a feature goes from requirements to reviewed code, drawn as sheet music with four approval gates](assets/intro-en.gif)
+
 ## Prerequisites
 
 - Claude Code, `git` and `jq`
