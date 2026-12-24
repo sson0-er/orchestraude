@@ -1,6 +1,6 @@
 ---
 name: define-requirements
-description: Work with the user, one question at a time, to complete the requirements document (docs/orchestraude/<slug>/01-requirements.md). Run by the orchestrator (parent). Stays out of design and implementation.
+description: Work with the user, one question at a time, to complete a feature's requirements document (01-requirements.md in the feature's directory under docs/orchestraude/). Run by the orchestrator (parent). Stays out of design and implementation.
 argument-hint: <feature-slug>
 arguments: [slug]
 allowed-tools: Read, Write, Edit, Bash, AskUserQuestion, Grep, Glob

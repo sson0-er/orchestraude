@@ -14,6 +14,9 @@ for f in $files; do
   head -n1 "$f" | grep -q '^---$' && pass || fail "$rel starts with frontmatter"
   [ -n "$(field "$f" name)" ] && pass || fail "$rel has name"
   [ -n "$(field "$f" description)" ] && pass || fail "$rel has description"
+  # claude.ai reads an angle bracket in a description as an XML tag: it warns
+  # when it syncs the plugin and stores the description without the brackets.
+  case "$(field "$f" description)" in *"<"*|*">"*) fail "$rel has an angle bracket in its description" ;; *) pass ;; esac
   effort="$(field "$f" effort)"
   case "$effort" in ""|low|medium|high|xhigh|max) pass ;; *) fail "$rel effort '$effort' not allowed" ;; esac
 done
