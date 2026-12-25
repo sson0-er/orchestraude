@@ -6,6 +6,8 @@
 # gates 2 to 4 and completion are lines the orchestrator appends to gates.md.
 # The security audit counts as done once 05-audit-findings.md exists: it is
 # merged only after every auditor has written its findings.
+# A design review round stays open until the orchestrator records in gates.md
+# that the designer revised the design after it: see below.
 # Further lines name the agents a variant of the flow runs on another model,
 # and say when the project's verify script is still the placeholder.
 set -eu
@@ -49,12 +51,28 @@ for f in "$d"/tasks/*.md; do
   [ "$status" = "done" ] || pending=$((pending + 1))
 done
 
+# The latest design review round, 03-design-review.round-<n>.json. It is open
+# until a line in gates.md says the design was revised after it: merging it
+# again leads to gate 2 when it has no high or medium finding, and to that
+# revision when it has. Only before the first round, or after a recorded
+# revision, is a review what comes next. Without this a feature that was
+# waiting at gate 2 would be reviewed once more every time it is resumed.
+review=0
+for f in "$d"/03-design-review.round-*.json; do
+  k="${f%.json}"; k="${k##*.round-}"
+  # Also skips the pattern itself, which the shell leaves as is without a match.
+  case "$k" in ""|*[!0-9]*) continue ;; esac
+  if [ "$k" -gt "$review" ]; then review="$k"; fi
+done
+
 if ! grep -q '^Status: approved' "$d/01-requirements.md" 2>/dev/null; then
   echo "next: phase-1 (requirements, gate 1)"
 elif [ ! -s "$d/02-research.md" ]; then
   echo "next: phase-2 step 1 (research)"
 elif [ ! -s "$d/03-design/README.md" ]; then
   echo "next: phase-2 step 2 (design)"
+elif ! recorded "gate 2" && [ "$review" -gt 0 ] && ! recorded "design revised after round $review"; then
+  echo "next: phase-2 step 5 (merge design review round $review, then gate 2 or a revision)"
 elif ! recorded "gate 2"; then
   echo "next: phase-2 step 3 (open questions, design review, gate 2)"
 elif [ ! -s "$d/04-plan.md" ] || [ "$tasks" -eq 0 ]; then
