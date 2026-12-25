@@ -11,6 +11,11 @@
 #   finish SLUG MESSAGE            records "done" in gates.md, and commits what
 #                                  changed since 05-docs.base.snapshot plus the
 #                                  feature's files
+#   drop PATH...                   takes files out of the commit this command
+#                                  made last: what that commit added under a
+#                                  PATH (as its "added:" line names it) leaves
+#                                  it and stays on disk, and the project's
+#                                  .gitignore is committed with it
 #
 # "The feature's files" are docs/orchestraude/<slug> and what all features
 # share next to it. Files the user had changed before the step and that the
@@ -25,6 +30,10 @@
 # a project without a complete .gitignore it can hold dependencies, build output
 # or a .env. Files outside docs/orchestraude that a commit adds are therefore
 # listed after it, as "added: <path>", at most 30 of them and then their number.
+# "drop" is how one of them leaves the commit again. It rewrites the commit the
+# same way the commit was made, in a private index: git commit --amend would
+# take along whatever the user has staged. The files must be ignored first, or
+# the next task's commit would add them again.
 #
 # Exit 0 committed, or nothing to commit; 1 not committed; 2 usage.
 set -eu -o pipefail
@@ -33,6 +42,7 @@ usage() {
   echo "Usage: orchestraude-commit gate SLUG N MESSAGE [PATH...]" >&2
   echo "       orchestraude-commit task TASK.md MESSAGE" >&2
   echo "       orchestraude-commit finish SLUG MESSAGE" >&2
+  echo "       orchestraude-commit drop PATH..." >&2
   exit 2
 }
 refuse() { echo "not committed: $1" >&2; exit 1; }
@@ -66,13 +76,19 @@ case "$cmd" in
     base="docs/orchestraude/$slug/05-docs.base.snapshot"
     shift 3
     ;;
+  drop)
+    [ $# -ge 2 ] || usage
+    shift
+    ;;
   *) usage ;;
 esac
-[ -n "$message" ] || usage
-case "$slug" in ""|*/*|.*) usage ;; esac
-feature="docs/orchestraude/$slug"
-[ -d "$feature" ] || { echo "no such feature here: $feature" >&2; exit 2; }
-[ -z "$record" ] || [ -f "$record" ] || { echo "file not found: $record" >&2; exit 2; }
+if [ "$cmd" != drop ]; then
+  [ -n "$message" ] || usage
+  case "$slug" in ""|*/*|.*) usage ;; esac
+  feature="docs/orchestraude/$slug"
+  [ -d "$feature" ] || { echo "no such feature here: $feature" >&2; exit 2; }
+  [ -z "$record" ] || [ -f "$record" ] || { echo "file not found: $record" >&2; exit 2; }
+fi
 
 top="$(git rev-parse --show-toplevel)" || refuse "not a git repository"
 # A commit on no branch is lost from sight at the next checkout.
@@ -109,6 +125,39 @@ fi
 index="$tmp_dir/index"
 head="$(git rev-parse --verify -q HEAD)" || head=""
 [ -z "$head" ] || GIT_INDEX_FILE="$index" git read-tree "$head"
+empty_tree="$(git hash-object -t tree /dev/null)"
+
+if [ "$cmd" = drop ]; then
+  [ -n "$head" ] || refuse "there is no commit yet"
+  # Only a commit of this command is rewritten, never one of the user's.
+  git log -1 --format=%B > "$tmp_dir/last"
+  grep -q '^Orchestraude-Step: ' "$tmp_dir/last" || refuse "the last commit was not made by orchestraude-commit"
+  # A file the commit only changed stays: leaving it out would delete it.
+  # PATHs are what the "added:" lines print: relative to the top of the repository.
+  (cd "$top" && git --literal-pathspecs diff-tree -r -z --root --no-commit-id --no-renames --name-only --diff-filter=A HEAD -- "$@") > "$tmp_dir/dropped"
+  [ -s "$tmp_dir/dropped" ] || refuse "the last commit added no file under: $*"
+  (cd "$top" && git check-ignore --no-index -z --stdin) < "$tmp_dir/dropped" > "$tmp_dir/ignored" || true
+  if ! cmp -s "$tmp_dir/dropped" "$tmp_dir/ignored"; then
+    (cd "$top" && while IFS= read -r -d '' path; do
+      git check-ignore -q --no-index -- "$path" || { echo "not ignored: $path" >&2; break; }
+    done) < "$tmp_dir/dropped"
+    refuse "add the files to .gitignore first, or the next commit adds them again"
+  fi
+  (cd "$top" && GIT_INDEX_FILE="$index" git update-index --force-remove -z --stdin) < "$tmp_dir/dropped"
+  GIT_INDEX_FILE="$index" git --literal-pathspecs ls-files -z --full-name --cached --others --exclude-standard -- .gitignore > "$tmp_dir/files"
+  (cd "$top" && GIT_INDEX_FILE="$index" git update-index --add --remove --replace -z --stdin) < "$tmp_dir/files"
+  parent_tree="$(git rev-parse -q --verify "HEAD^^{tree}")" || parent_tree="$empty_tree"
+  [ "$(GIT_INDEX_FILE="$index" git write-tree)" != "$parent_tree" ] || refuse "nothing would be left of the last commit"
+  GIT_INDEX_FILE="$index" git commit -q --amend --no-edit >&2 || refuse "git or a commit hook refused it, see above"
+  # The user's own index still lists the dropped files and the old .gitignore.
+  (cd "$top" && cat "$tmp_dir/dropped" "$tmp_dir/files" | xargs -0 git --literal-pathspecs reset -q HEAD --) \
+    || echo "committed, but the staging area could not be refreshed: run git reset" >&2
+  git log -1 --format='committed %h %s'
+  tr '\0' '\n' < "$tmp_dir/dropped" |
+    awk '++n <= 30 { print "dropped: " $0 }
+         END { if (n > 30) print "dropped: " n - 30 " more files" }'
+  exit 0
+fi
 
 # What the step changed, taken from the two snapshots: exactly the change the
 # reviewers' diffs start from, deletions included.
@@ -129,7 +178,7 @@ GIT_INDEX_FILE="$index" git --literal-pathspecs ls-files -z --full-name --cached
   "$feature" "$shared/.gitignore" "$shared/evidence" "$shared/decisions" "$shared/review-policy.md" ${1+"$@"} > "$tmp_dir/files"
 (cd "$top" && GIT_INDEX_FILE="$index" git update-index --add --remove --replace -z --stdin) < "$tmp_dir/files"
 
-if [ -n "$head" ]; then old_tree="$(git rev-parse "$head^{tree}")"; else old_tree="$(git hash-object -t tree /dev/null)"; fi
+if [ -n "$head" ]; then old_tree="$(git rev-parse "$head^{tree}")"; else old_tree="$empty_tree"; fi
 if [ "$(GIT_INDEX_FILE="$index" git write-tree)" = "$old_tree" ]; then
   recorded=0
   echo "nothing to commit"

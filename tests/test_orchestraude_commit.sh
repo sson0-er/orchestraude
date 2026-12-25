@@ -206,10 +206,81 @@ echo "two" > a.txt
 "$COMMIT" task "$F/tasks/01-a.md" "feat: a" >/dev/null
 assert_contains "$(files_in)" "$(printf 'M\tpkg/a.txt')" "a task is committed from a subdirectory"
 
+# --- drop ---
+# A task's commit took along build output and a secret. The orchestrator has
+# added them to .gitignore; the user has a file of their own staged.
+cd "$TMP/p"
+make_task 09-drop
+"$ROOT/scripts/orchestraude-snapshot" --out "$F/tasks/09-drop.base.snapshot" >/dev/null
+mkdir -p "build/sub dir" && echo "out" > "build/sub dir/o ut.bin"
+echo "SECRET=1" > .env
+echo "kept" > kept.txt
+echo "one more" >> a.txt
+"$COMMIT" task "$F/tasks/09-drop.md" "feat: keep one file" >/dev/null
+echo "the user's" > mine.txt && git add mine.txt
+staged_before="$(git diff --cached --name-only)"
+subject="$(git log -1 --format=%B)"
+
+before="$(git rev-parse HEAD)"
+out="$("$COMMIT" drop build .env 2>&1)"
+assert_exit 1 $? "files that are not ignored yet are not dropped"
+assert_contains "$out" "not ignored: " "and one of them is named"
+assert_eq "$before" "$(git rev-parse HEAD)" "which leaves the commit as it was"
+
+printf 'build/\n.env\n' >> .gitignore
+out="$("$COMMIT" drop nosuch 2>&1)"
+assert_exit 1 $? "a path the commit did not add is refused"
+out="$("$COMMIT" drop a.txt 2>&1)"
+assert_exit 1 $? "a file the commit only changed is refused: dropping it would delete it"
+assert_eq "$before" "$(git rev-parse HEAD)" "both leave the commit as it was"
+
+out="$("$COMMIT" drop build .env)"
+assert_exit 0 $? "ignored files are dropped"
+assert_contains "$out" "dropped: build/sub dir/o ut.bin" "a dropped file is listed, also under a directory"
+assert_contains "$out" "dropped: .env" "every path is dropped"
+files="$(files_in)"
+lacks "$files" "build/" "the commit no longer holds the directory"
+lacks "$files" ".env" "nor the secret"
+assert_contains "$files" "$(printf 'A\tkept.txt')" "the other file it added stays"
+assert_contains "$files" "$(printf 'M\ta.txt')" "and so does the file it changed"
+assert_contains "$files" "$(printf 'A\t.gitignore')" ".gitignore is committed with it"
+lacks "$files" "mine.txt" "what the user staged is not taken along"
+assert_eq "$staged_before" "$(git diff --cached --name-only)" "and is still staged, with nothing else"
+assert_eq "$subject" "$(git log -1 --format=%B)" "the message and its trailer are kept"
+assert_eq "$(git rev-parse "$before^")" "$(git rev-parse HEAD^)" "the commit is rewritten, not followed by another"
+assert_file_exists "build/sub dir/o ut.bin" "a dropped file stays on disk"
+assert_file_exists ".env" "the secret stays on disk"
+assert_eq "" "$(git status --short -- build .env .gitignore)" "git no longer lists what was dropped"
+assert_eq "done" "$(status_of 09-drop)" "the task stays done"
+
+# Only a commit of this command is rewritten.
+git reset -q mine.txt
+echo "user" > theirs.txt && git add theirs.txt && git commit -q -m "the user's own commit"
+echo 'theirs.txt' >> .gitignore
+before="$(git rev-parse HEAD)"
+out="$("$COMMIT" drop theirs.txt 2>&1)"
+assert_exit 1 $? "a commit of the user's is not rewritten"
+assert_eq "$before" "$(git rev-parse HEAD)" "it is left as it was"
+git checkout -q .gitignore
+
+# PATHs are the ones the "added:" lines print, relative to the top of the repository.
+cd "$TMP/mono/pkg"
+make_task 02-b
+"$ROOT/scripts/orchestraude-snapshot" --out "$F/tasks/02-b.base.snapshot" >/dev/null
+echo "dep" > dep.bin
+out="$("$COMMIT" task "$F/tasks/02-b.md" "feat: b")"
+assert_contains "$out" "added: pkg/dep.bin" "a subdirectory project's file is listed from the top"
+echo 'dep.bin' >> .gitignore
+"$COMMIT" drop pkg/dep.bin >/dev/null
+assert_exit 0 $? "and dropped by that path"
+lacks "$(files_in)" "dep.bin" "which takes it out of the commit"
+assert_contains "$(files_in)" "pkg/.gitignore" "with the project's .gitignore"
+
 # --- usage ---
 cd "$TMP/p"
 "$COMMIT" >/dev/null 2>&1; assert_exit 2 $? "no arguments is a usage error"
 "$COMMIT" gate feat 5 "x" >/dev/null 2>&1; assert_exit 2 $? "there is no gate 5"
+"$COMMIT" drop >/dev/null 2>&1; assert_exit 2 $? "drop needs a path"
 "$COMMIT" gate feat 2 "" >/dev/null 2>&1; assert_exit 2 $? "an empty message is a usage error"
 "$COMMIT" gate nope 2 "x" >/dev/null 2>&1; assert_exit 2 $? "an unknown feature exits 2"
 "$COMMIT" gate feat 2 "x" absent.md >/dev/null 2>&1; assert_exit 2 $? "a named path that is missing exits 2"
