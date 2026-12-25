@@ -26,6 +26,28 @@ assert_eq "next: phase-2 step 2 (design)" "$(status)" "research done, no design"
 mkdir -p "$D/03-design" && echo "design" > "$D/03-design/README.md"
 assert_eq "next: phase-2 step 3 (open questions, design review, gate 2)" "$(status)" "design written, gate 2 not passed"
 
+# A review round that was written is merged (again) before anything else: with
+# no high or medium finding that leads to gate 2, so a feature that waited at
+# the gate is not reviewed once more when it is resumed.
+echo '{"summary":"s","findings":[]}' > "$D/03-design-review.round-1.json"
+assert_eq "next: phase-2 step 5 (merge design review round 1, then gate 2 or a revision)" "$(status)" "a reviewed round is merged, not reviewed again"
+echo "merged" > "$D/03-design-review.md"
+assert_eq "next: phase-2 step 5 (merge design review round 1, then gate 2 or a revision)" "$(status)" "the merged file does not close the round: the gate or the revision is still open"
+# Once the designer has revised after it, the next review is due.
+echo "- design revised after round 1 2026-11-10" >> "$D/gates.md"
+assert_eq "next: phase-2 step 3 (open questions, design review, gate 2)" "$(status)" "a revised design is reviewed again"
+echo '{"summary":"s","findings":[]}' > "$D/03-design-review.round-2.json"
+assert_eq "next: phase-2 step 5 (merge design review round 2, then gate 2 or a revision)" "$(status)" "the latest round is the one that counts"
+# Rounds are compared as numbers, and a revision after round 1 is not one after round 10.
+for n in 3 4 5 6 7 8 9 10; do echo '{"summary":"s","findings":[]}' > "$D/03-design-review.round-$n.json"; done
+assert_eq "next: phase-2 step 5 (merge design review round 10, then gate 2 or a revision)" "$(status)" "round 10 comes after round 9, and the note for round 1 does not close it"
+rm "$D"/03-design-review.round-*.json
+echo "notes" > "$D/03-design-review.round-x.json"
+assert_eq "next: phase-2 step 3 (open questions, design review, gate 2)" "$(status)" "a file that is not a round is not taken for one"
+rm "$D/03-design-review.round-x.json" "$D/03-design-review.md"
+echo '{"summary":"s","findings":[]}' > "$D/03-design-review.round-1.json"
+echo '{"summary":"s","findings":[]}' > "$D/03-design-review.round-2.json"
+
 echo "- gate 2 approved 2026-11-10" >> "$D/gates.md"
 assert_eq "next: phase-3 step 1 (plan)" "$(status)" "gate 2 passed, no plan"
 
