@@ -67,6 +67,17 @@ tree_sub="$(git -C "$TMP/repo" ls-tree -r --name-only "$sha_sub")"
 assert_contains "$tree_sub" "a.txt" "subdir cwd captures files outside the subdir"
 assert_contains "$tree_sub" "sub/x.txt" "subdir cwd captures the subdir's untracked file"
 
+# The project may be a subdirectory of the repository. Its docs/orchestraude
+# is then below --cwd, and what is written there between two snapshots must
+# stay out of the reviewers' diff there too.
+mkdir -p "$TMP/repo/sub/docs/orchestraude/feat/tasks"
+p1="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo/sub")"
+echo '{}' > "$TMP/repo/sub/docs/orchestraude/feat/tasks/01-a.report.json"
+echo "y" > "$TMP/repo/sub/y.txt"
+p2="$("$ROOT/scripts/orchestraude-snapshot" --cwd "$TMP/repo/sub")"
+assert_eq "sub/y.txt" "$(git -C "$TMP/repo" diff --name-only "$p1" "$p2")" "a subdirectory project's docs/orchestraude stays out of the diff"
+rm -rf "$TMP/repo/sub/docs" "$TMP/repo/sub/y.txt"
+
 # The command reviewers run in later rounds (snapshot-to-snapshot diff) must show
 # changes to files that were never committed, which plain `git diff <sha>` cannot.
 echo "def f(): return 1" > "$TMP/repo/impl.py"

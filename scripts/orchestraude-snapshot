@@ -5,7 +5,9 @@
 # changed paths are rehashed. Reviewers diff snapshots to see only what the
 # task (round 1) or a fix round changed. docs/orchestraude is left as it is
 # in HEAD: the reports, logs and findings written there between snapshots are
-# orchestration artifacts, not part of the change under review. Unreferenced
+# orchestration artifacts, not part of the change under review. It is the one
+# under --cwd, the project root, which may be a subdirectory of the
+# repository; the rest of the repository is captured whole. Unreferenced
 # objects live until git gc prunes them (default two weeks), long enough for
 # a task loop.
 #
@@ -36,8 +38,8 @@ if git rev-parse --verify -q HEAD >/dev/null 2>&1; then
 fi
 # The bracket is deliberate: when the project ignores docs/orchestraude, git
 # add fails on a pathspec that names it, even one that excludes it, but not on
-# a pattern.
-GIT_INDEX_FILE="$tmp_index" git add -A -- ':(top)' ':(top,exclude)docs/orchestraud[e]/*' >/dev/null
+# a pattern. Without "top" the pattern counts from the current directory.
+GIT_INDEX_FILE="$tmp_index" git add -A -- ':(top)' ':(exclude)docs/orchestraud[e]/*' >/dev/null
 tree="$(GIT_INDEX_FILE="$tmp_index" git write-tree)"
 parent=""
 if git rev-parse --verify -q HEAD >/dev/null 2>&1; then parent="-p $(git rev-parse HEAD)"; fi
