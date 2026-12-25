@@ -61,7 +61,7 @@ If `CLAUDE.md` does not exist in the project root, tell the user that every chil
 
 Follow the execution order in `04-plan.md`. For each task, `<task>` is the task id and `T=docs/orchestraude/$slug/tasks/<task>`. Process only tasks whose `status` is not `done`.
 
-Resuming an unfinished task: if `$T.report.json` exists, the implementer already ran, so run the report check in 4.0 and go to 4.2; otherwise start at 4.1.
+Resuming an unfinished task: if `orchestraude-round $T.md` prints `round N: fix`, go to 4.3; else if `$T.report.json` exists, run the report check in 4.0 and go to 4.2; otherwise start at 4.1.
 
 To add a task or to revise one that is not done, at the user's request or with their approval, follow `${CLAUDE_SKILL_DIR}/plan-change.md`.
 
@@ -69,7 +69,7 @@ To add a task or to revise one that is not done, at the user's request or with t
 
 Before every implementer launch or continuation, delete the old report so a run that writes none is caught: `orchestraude-report-clear $T.report.json`.
 
-After every implementer run (the initial one and every continuation), before anything else:
+After every implementer run, before anything else:
 
 ```
 orchestraude-report-check $T.report.json
@@ -117,6 +117,7 @@ Run `orchestraude-round $T.md`. It prints the round N to work on and what is lef
 - `round N: new`: record the tree the reviewers are about to see, `orchestraude-snapshot --cwd "$PWD" --out $T.round-N.snapshot`, then launch all four reviewers.
 - `round N: missing <roles>`: an interrupted round. Keep its snapshot and launch only those reviewers.
 - `round N: merge`: reviewed but never merged. Launch nobody; go straight to the merge.
+- `round N: fix`: an interrupted session left round N unfixed. Launch nobody; continue the implementer (4.4) with the findings message below.
 
 Launch them with the Agent tool **in the same message**. Prompt for each: "slug is $slug, task-id is <task>, round is N. Snapshots: previous <contents of $T.base.snapshot when N is 1, else $T.round-(N-1).snapshot>, current <contents of $T.round-N.snapshot>. Write your findings JSON." When N >= 2, append: "Previous findings: $T.findings.history.md."
 
@@ -140,11 +141,11 @@ and rewrite the JSON report.
 
 ### 4.4 Fix
 
-Before sending the fix, count the attempt: `orchestraude-task attempt $T.md "<reason>"`, where the reason is the counts line of `$T.findings.md` or "verify failed". It adds 1 to `attempts` and a line to the task's History. Exit 1 means five attempts are used up and nothing was changed: stop, show the user the counts line of `$T.findings.md`, which reviewer each remaining finding came from and its severity, the latest report summary, and what happened, then ask whether to continue, rework the task definition, or abort. For a rework, change the plan as said above. On "continue" or after the rework, run the command again with `--force` after `attempt`. Then send the fix message to this task's implementer with SendMessage, so it fixes with the context of its own implementation.
+Before sending the fix, count the attempt: `orchestraude-task attempt $T.md "<reason>"`, where the reason is the counts line of `$T.findings.md` or "verify failed". Exit 1 means five attempts are used up and nothing was changed: stop, show the user the counts line of `$T.findings.md`, which reviewer each remaining finding came from and its severity, the latest report summary, and what happened, then ask whether to continue, rework the task definition, or abort. For a rework, change the plan as said above. On "continue" or after the rework, run the command again with `--force` after `attempt`. Then send the fix message to this task's implementer with SendMessage.
 
 If you no longer have that agent's id (a new session, a compaction) or SendMessage fails, launch a fresh `orchestraude:implementer` instead and prepend to the message: "You are taking over task <task> from an earlier implementer. Read docs/orchestraude/$slug/tasks/<task>.md, its References, and docs/orchestraude/$slug/tasks/<task>.findings.history.md before you start." Keep the new agent id for the following rounds.
 
-When the fix run ends, apply 4.0 first. Then, when the fix was triggered by review findings (not by a verify failure), append the implementer's stated reasons to the history: `orchestraude-findings-history response $T.md N`. Then return to 4.2.
+When the fix run ends, apply 4.0 first. Then, when the fix was triggered by review findings, append the implementer's stated reasons to the history: `orchestraude-findings-history response $T.md N`. Then return to 4.2.
 
 ### 4.5 Task done
 

@@ -31,7 +31,11 @@ for role in quality security spec tests; do echo '{"summary":"s","findings":[]}'
 findings "Empty export has no header line"
 assert_eq "round 1: merge" "$("$ROUND" "$T.md")" "a reviewed round that is not recorded waits for its merge"
 "$HIST" round "$T.md" 1
-assert_eq "round 2: new" "$("$ROUND" "$T.md")" "orchestraude-round takes the appended heading as the record of the round"
+assert_eq "round 1: fix" "$("$ROUND" "$T.md")" "orchestraude-round takes the appended heading as the record of the round"
+# And the reader of the response's heading: once the fix is back, the next round starts.
+printf '%s\n' '{"status":"done","summary":"Added the header line.","changed_files":[],"tests_added":[],"dod_check":[],"open_questions":[]}' > "$T.report.json"
+"$HIST" response "$T.md" 1
+assert_eq "round 2: new" "$("$ROUND" "$T.md")" "orchestraude-round takes the appended response as the mark that the fix came back"
 
 new_task 03-two-rounds
 findings "first"

@@ -18,6 +18,11 @@ reviewed() { # round, then the roles that have written their findings
 recorded() { printf '## Round %s\n\n# Review findings\n\nhigh: 0, medium: 1, low: 0\n\n' "$1" >> "$T.findings.history.md"; }
 # The implementer's summary after a fix, appended the way the orchestrator does it.
 responded() { "$ROOT/scripts/orchestraude-findings-history" response "$T.md" "$1"; }
+# A finished fix for a round: the implementer's report, and its summary in the history.
+fixed() {
+  printf '%s\n' '{"status":"done","summary":"Fixed it.","changed_files":[],"tests_added":[],"dod_check":[],"open_questions":[]}' > "$T.report.json"
+  responded "$1"
+}
 round() { "$ROUND" "$T.md"; }
 
 new_task 01-first
@@ -50,17 +55,24 @@ new_task 04-fixed
 snapshot 1
 reviewed 1 quality security spec tests
 recorded 1
-assert_eq "round 2: new" "$(round)" "a round in the history is followed by the next round"
+# A session that ended while the implementer was fixing: the report was deleted
+# before the fix started, so nothing else says that the findings are still open.
+assert_eq "round 1: fix" "$(round)" "a round that went to the implementer and got no response is fixed first"
+fixed 1
+assert_eq "round 2: new" "$(round)" "a round with its response in the history is followed by the next round"
 
 new_task 05-second
 snapshot 1
 reviewed 1 quality security spec tests
 recorded 1
+fixed 1
 snapshot 2
 reviewed 2 quality security spec tests
 assert_eq "round 2: merge" "$(round)" "round 1 in the history does not stand for round 2"
 recorded 2
-assert_eq "round 3: new" "$(round)" "round 3 follows the recorded round 2"
+assert_eq "round 2: fix" "$(round)" "the response to round 1 does not stand for one to round 2"
+fixed 2
+assert_eq "round 3: new" "$(round)" "round 3 follows the recorded and fixed round 2"
 
 # Round numbers are compared as numbers and matched whole.
 new_task 06-tenth
@@ -79,7 +91,9 @@ new_task 08-noted
 snapshot 1
 reviewed 1 quality security spec tests
 echo "## Round 1 (security and tests only)" >> "$T.findings.history.md"
-assert_eq "round 2: new" "$(round)" "a heading with a note after the number still records the round"
+assert_eq "round 1: fix" "$(round)" "a heading with a note after the number still records the round"
+echo "### Implementer response after round 10" >> "$T.findings.history.md"
+assert_eq "round 1: fix" "$(round)" "a response to round 10 does not stand for one to round 1"
 
 # Files of another task whose id starts the same, and files that only look
 # like round snapshots, are not this task's rounds.
@@ -103,6 +117,18 @@ snapshot 2
 reviewed 2 quality security spec tests
 assert_eq "round 2: merge" "$(round)" "a round heading inside the implementer's summary does not record the round"
 assert_contains "$(cat "$T.findings.history.md")" "Renamed the helper." "the summary is still in the history"
+# The same for the heading of a response: the summary of the fix for round 1
+# quotes it for round 2, whose fix has not come back.
+new_task 11-quoted
+snapshot 1
+reviewed 1 quality security spec tests
+recorded 1
+printf '%s\n' '{"status":"done","summary":"Fixed.\n### Implementer response after round 2","changed_files":[],"tests_added":[],"dod_check":[],"open_questions":[]}' > "$T.report.json"
+responded 1
+snapshot 2
+reviewed 2 quality security spec tests
+recorded 2
+assert_eq "round 2: fix" "$(round)" "a response heading inside the implementer's summary is not a response"
 
 err="$("$ROUND" "$tasks/absent.md" 2>&1)"
 assert_exit 2 $? "a missing task file exits 2"

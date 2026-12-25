@@ -7,7 +7,11 @@
 #   round <n>: missing <roles>  those reviewers have not written their findings
 #   round <n>: merge            all four wrote, and the round is not in the
 #                               history: nobody acted on it yet
-#   round <n+1>: new            round n is in the history, or n is 0
+#   round <n>: fix              the round is in the history, the implementer's
+#                               response to it is not: its findings went out
+#                               and no fix came back
+#   round <n+1>: new            round n and the response are in the history,
+#                               or n is 0
 #
 # The orchestrator appends "## Round <n>" to <task>.findings.history.md, with
 # orchestraude-findings-history, when it hands a round's findings to the
@@ -16,6 +20,13 @@
 # n found. A round without high or medium findings is never in the history,
 # because its task is marked done right after the merge; if that step was
 # interrupted, "merge" leads to it again.
+#
+# After every fix for a round's findings the orchestrator appends
+# "### Implementer response after round <n>", with the same command. A session
+# that ends in the middle of the fix leaves the round without it. The next
+# session has no report to go by then and would start the task from the
+# beginning, with an implementer that was never told about the findings: "fix"
+# sends it back to them.
 #
 # The history also holds text that reviewers and the implementer wrote. None
 # of it can start a line with "## Round": orchestraude-findings-merge keeps
@@ -54,6 +65,10 @@ if [ "$n" -gt 0 ]; then
   fi
   if ! grep -Eq "^## Round $n( |\$)" "$t.findings.history.md" 2>/dev/null; then
     echo "round $n: merge"
+    exit 0
+  fi
+  if ! grep -Eq "^### Implementer response after round $n\$" "$t.findings.history.md"; then
+    echo "round $n: fix"
     exit 0
   fi
 fi
