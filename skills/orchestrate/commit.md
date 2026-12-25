@@ -12,7 +12,7 @@ When the flow created or changed `CLAUDE.md`, name it after the message of the n
 
 ## Result
 
-- Exit 0: committed, or there was nothing to commit. Look through the `added: <path>` lines, the new files outside `docs/orchestraude/`. When one does not belong in the history (dependencies, build output, caches, coverage, a `.env` or other secrets), or files are only counted ("more files"), tell the user before the next step and offer to take them out. On their yes, add them to `.gitignore`, `git rm -r --cached` them and `git commit --amend --no-edit`; this is the one commit command you run yourself. Otherwise go on.
+- Exit 0: committed, or there was nothing to commit. Look through the `added: <path>` lines, the new files outside `docs/orchestraude/`. When one does not belong in the history (dependencies, build output, caches, coverage, a `.env` or other secrets), or files are only counted ("more files"), tell the user before the next step and offer to take them out. On their yes, add them to `.gitignore`, then run `orchestraude-commit drop <path>...` with the paths as the `added:` lines print them; a directory stands for every file the commit added under it. The files leave that commit and stay on disk, and `.gitignore` is committed with it. Exit 1 means nothing was changed and says why. Otherwise go on.
 - No exit code, because the call was cut off (a slow hook and the Bash timeout): run the same command again. When the hooks are known to be slow, use `run_in_background` as for `orchestraude-verify`.
 - Exit 1: not committed; the reason is in the output. A task is still open and the completion is not recorded, so running the same command again is safe.
   - A hook refused the message: correct the message and run the command again.
