@@ -65,7 +65,7 @@ The audit's findings are not fixed automatically. You choose which to fix at app
 
 Running the same command again resumes an interrupted feature, also from a new session.
 
-`orchestraude-status` reads where the feature stands from the files under `docs/orchestraude/<feature-slug>/`, including the approvals recorded in `gates.md`.
+`orchestraude-status` reads where the feature stands from the files under `docs/orchestraude/<feature-slug>/`, including the approvals and design revisions recorded in `gates.md`.
 
 ### Documentation language
 
@@ -94,7 +94,7 @@ Each of these steps makes one commit on the branch you have checked out. Nothing
 
 - Whatever changes in the repository while a task runs counts as that task's change.
 - Changes you had made before the task started stay out of its commit, staged or not. If the task edits the same file, though, that file is committed as a whole.
-- The orchestrator is told which files a commit added, and asks you about those that do not belong in the history.
+- The orchestrator is told which files a commit added, and asks you about those that do not belong in the history. The ones you name go into `.gitignore` and leave that commit again; they stay on disk, and what you have staged is not touched.
 
 #### Messages and hooks
 
@@ -155,13 +155,13 @@ You can add lines to it yourself.
 | `scripts/orchestraude-report-check` | Validates an implementer report against the schema and prints its status |
 | `scripts/orchestraude-report-clear` | Deletes a task's old implementer report before the implementer runs again, so a run that writes none is caught; a command instead of `rm` so sessions that ask before every `rm` are not interrupted |
 | `scripts/orchestraude-task` | Keeps a task file's bookkeeping: marks the task done, or counts a fix attempt (five before the user decides) and logs it under History |
-| `scripts/orchestraude-commit` | Commits a finished step: the feature's files after a gate, a task's change when it is marked done, or the documentation at the end. It leaves your other changes and your staging area alone, and a refused commit leaves the task open |
-| `scripts/orchestraude-round` | Prints which review round of a task is next and what is left of it (a new round, reviewers that have not written yet, or a reviewed round that was never merged), so a resumed task neither repeats a round nor skips one |
+| `scripts/orchestraude-commit` | Commits a finished step: the feature's files after a gate, a task's change when it is marked done, or the documentation at the end. It leaves your other changes and your staging area alone, and a refused commit leaves the task open. It also takes files out of the commit it made last, when that commit added something that does not belong in the history |
+| `scripts/orchestraude-round` | Prints which review round of a task is next and what is left of it (a new round, reviewers that have not written yet, a reviewed round that was never merged, or a round whose fix was cut off), so a resumed task neither repeats a round nor skips one |
 | `scripts/orchestraude-findings-merge` | Merges review findings and applies a severity threshold |
-| `scripts/orchestraude-findings-history` | Appends to a task's findings history, which the reviewers of later rounds read: the merged findings of a round, and the implementer's summary after its fix. A round is recorded only once, because `orchestraude-round` reads its heading as the mark that the round went to the implementer |
+| `scripts/orchestraude-findings-history` | Appends to a task's findings history, which the reviewers of later rounds read: the merged findings of a round, and the implementer's summary after its fix. A round is recorded only once, because `orchestraude-round` reads its heading as the mark that the round went to the implementer, and the heading of the summary as the mark that the fix came back |
 | `scripts/orchestraude-findings-triage` | Merges leftover low findings across all tasks of a feature, deterministically, before the triage agent classifies them; items that different reviewers reported at the same place are linked, not merged, so none is dropped |
 | `scripts/orchestraude-init` | Creates the `docs/orchestraude/` layout in the target project, and a failing placeholder `scripts/verify.sh` there when it has no verify script |
-| `scripts/orchestraude-snapshot` | Snapshots the working tree as a commit object so each review round diffs only the task's change (round 1) or the fix (later rounds) |
+| `scripts/orchestraude-snapshot` | Snapshots the working tree as a commit object so each review round diffs only the task's change (round 1) or the fix (later rounds). The project's `docs/orchestraude/` is left out, also when the project is a subdirectory of the repository |
 | `agents/` | researcher, designer, design-reviewer, planner, implementer, reviewer-{quality,security,spec,tests}, security-auditor, triage, doc-writer |
 | `skills/` | orchestrate (full flow), orchestrate-fable (the same flow with the design roles on Fable 5.2), orchestrate-super (the same flow with every role one model up), define-requirements (interactive), record-evidence (recording rules), review-rules (findings shape, severity calibration and later rounds, shared by the four reviewers and the security auditor), human-facing-output (rules for README, changelog, docs and UI text that people read, including the documentation language and Japanese writing; preloaded by the implementer and doc-writer) |
 | `templates/` | Artifact templates |
